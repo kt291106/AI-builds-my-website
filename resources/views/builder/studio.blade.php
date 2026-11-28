@@ -104,7 +104,67 @@
             </div>
         </section>
 
-        {{-- 2. Regenerate with AI --}}
+        {{-- 2. Look & feel: instant, no AI --}}
+        @php
+            $theme = $site->content['theme'] ?? [];
+            $paletteNames = ['ocean' => 'Navy', 'forest' => 'Forest', 'sunset' => 'Terracotta', 'berry' => 'Claret', 'slate' => 'Noir', 'gold' => 'Champagne'];
+            $templateInfo = ['classic' => ['Classic', 'Calm and trustworthy'], 'bold' => ['Bold', 'Big type, strong photos'], 'menu' => ['Menu', 'Warm, with a price list']];
+            $fontInfo = [
+                'serif' => ['Elegant', 'Fraunces, Georgia, serif', 'Classic serif headings'],
+                'modern' => ['Modern', 'Inter, Arial, sans-serif', 'Clean and neutral'],
+                'friendly' => ['Friendly', 'Manrope, Arial, sans-serif', 'Soft and approachable'],
+            ];
+            $active = 'border-ink ring-1 ring-ink';
+        @endphp
+        <section class="card" id="look">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="font-display text-xl font-semibold">Look &amp; feel</p>
+                    <p class="mt-1 text-xs text-muted">Click to apply. The preview updates instantly.</p>
+                </div>
+                <span id="look-saved" class="badge bg-[#E7EFE7] text-[#2F4A32] opacity-0 transition-opacity duration-300">Saved</span>
+            </div>
+
+            <p class="label mt-5">Colour palette</p>
+            <div class="grid grid-cols-3 gap-2">
+                @foreach (\App\Support\SitePresenter::PALETTES as $key => [$main, $dark, $soft, $bg])
+                    <button type="button" data-theme="palette" data-value="{{ $key }}"
+                            class="theme-opt rounded-md border border-line bg-paper p-2 text-left transition hover:border-ink {{ ($theme['palette'] ?? 'ocean') === $key ? $active : '' }}">
+                        <span class="flex h-9 overflow-hidden rounded-sm border border-black/5">
+                            <span class="flex-[2]" style="background: {{ $main }}"></span>
+                            <span class="flex-1" style="background: {{ $dark }}"></span>
+                            <span class="flex-1" style="background: {{ $soft }}"></span>
+                        </span>
+                        <span class="mt-1.5 block text-xs font-semibold">{{ $paletteNames[$key] ?? ucfirst($key) }}</span>
+                    </button>
+                @endforeach
+            </div>
+
+            <p class="label mt-5">Layout</p>
+            <div class="grid grid-cols-3 gap-2">
+                @foreach ($templateInfo as $key => [$name, $desc])
+                    <button type="button" data-theme="template" data-value="{{ $key }}"
+                            class="theme-opt rounded-md border border-line bg-paper px-3 py-2.5 text-left transition hover:border-ink {{ ($theme['template'] ?? 'classic') === $key ? $active : '' }}">
+                        <span class="block font-display text-base font-semibold">{{ $name }}</span>
+                        <span class="block text-[11px] leading-snug text-muted">{{ $desc }}</span>
+                    </button>
+                @endforeach
+            </div>
+
+            <p class="label mt-5">Typography</p>
+            <div class="grid grid-cols-3 gap-2">
+                @foreach ($fontInfo as $key => [$name, $family, $desc])
+                    <button type="button" data-theme="font" data-value="{{ $key }}"
+                            class="theme-opt rounded-md border border-line bg-paper px-3 py-2.5 text-left transition hover:border-ink {{ ($theme['font'] ?? 'modern') === $key ? $active : '' }}">
+                        <span class="block text-2xl font-semibold leading-none" style="font-family: {{ $family }}">Aa</span>
+                        <span class="mt-1.5 block text-xs font-semibold">{{ $name }}</span>
+                        <span class="block text-[11px] leading-snug text-muted">{{ $desc }}</span>
+                    </button>
+                @endforeach
+            </div>
+        </section>
+
+        {{-- 3. Regenerate with AI --}}
         <form method="POST" action="{{ route('builder.regenerateAll', $site) }}" class="card" data-busy="Rewriting with AI"
               onsubmit="return this.section.value !== 'all' || confirm('Rewrite all the text on your website? A backup is saved, and Undo is not affected.')">
             @csrf
@@ -125,7 +185,7 @@
             <button class="btn-secondary mt-4 w-full">Regenerate</button>
         </form>
 
-        {{-- 3. Photos --}}
+        {{-- 4. Photos --}}
         <form method="POST" action="{{ route('builder.photos', $site) }}" enctype="multipart/form-data" class="card" data-busy="Uploading photos">
             @csrf
             <p class="font-display text-xl font-semibold">Photos</p>
@@ -143,7 +203,7 @@
             </div>
         </form>
 
-        {{-- 4. Facts and where they came from --}}
+        {{-- 5. Facts and where they came from --}}
         <details class="card group" open>
             <summary class="flex cursor-pointer list-none items-center justify-between">
                 <span><span class="eyebrow">Provenance</span><span class="mt-1 block font-display text-xl font-semibold">Facts we used</span></span>
@@ -180,7 +240,7 @@
             @endif
         </details>
 
-        {{-- 5. Sources --}}
+        {{-- 6. Sources --}}
         @include('builder._sources')
     </div>
 
@@ -285,6 +345,23 @@
         addAi(`<p>${esc(d.message)}</p>`);
         if (d.ok) reloadPreview();
     });
+
+    // Look & feel: save the choice, mark it active, refresh the preview.
+    const activeCls = ['border-ink', 'ring-1', 'ring-ink'];
+    document.querySelectorAll('.theme-opt').forEach(btn => btn.addEventListener('click', async () => {
+        const kind = btn.dataset.theme;
+        document.querySelectorAll(`.theme-opt[data-theme="${kind}"]`).forEach(b => b.classList.remove(...activeCls));
+        btn.classList.add(...activeCls);
+        try {
+            const r = await fetch(@json(route('builder.theme', $site)), {
+                method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token },
+                body: JSON.stringify({ [kind]: btn.dataset.value }),
+            });
+            if (!r.ok) throw new Error();
+            const s = document.getElementById('look-saved'); s.style.opacity = 1; setTimeout(() => s.style.opacity = 0, 1500);
+            reloadPreview();
+        } catch { alert('That change could not be saved. Please try again.'); }
+    }));
 
     const widths = { desktop: '100%', tablet: '820px', mobile: '390px' };
     document.querySelectorAll('.device').forEach(b => b.addEventListener('click', () => {

@@ -8,6 +8,7 @@ use App\Services\Ai\AiUnavailableException;
 use App\Services\Build\BuildPipeline;
 use App\Services\Build\ChangeRequestService;
 use App\Services\Build\FallbackBuilder;
+use App\Services\Build\Prompts;
 use App\Services\Build\SiteGenerator;
 use App\Services\Build\WebSearcher;
 use App\Services\Ingest\SourceIngestor;
@@ -215,6 +216,23 @@ class SiteController extends Controller
         $site = Site::where('slug', $slug)->where('status', 'published')->firstOrFail();
 
         return view('site.show', SitePresenter::data($site, preview: false));
+    }
+
+    /** Look & feel: switch template, colour palette or font instantly (no AI involved). */
+    public function theme(Request $request, Site $site)
+    {
+        $data = $request->validate([
+            'template' => ['nullable', 'string', 'in:'.implode(',', array_keys(SitePresenter::TEMPLATES))],
+            'palette' => ['nullable', 'string', 'in:'.implode(',', Prompts::PALETTES)],
+            'font' => ['nullable', 'string', 'in:'.implode(',', Prompts::FONTS)],
+        ]);
+        abort_unless($site->content, 404);
+
+        $content = $site->content;
+        $content['theme'] = array_merge($content['theme'] ?? [], array_filter($data));
+        $site->update(['content' => $content]);
+
+        return response()->json(['ok' => true, 'theme' => $content['theme']]);
     }
 
     /** Old /studio links still work: the Studio is now the main page. */

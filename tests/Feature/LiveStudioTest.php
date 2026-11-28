@@ -99,6 +99,21 @@ class LiveStudioTest extends TestCase
         $this->assertSame('Red Velvet Cake', $c['services']['items'][1]['name']);
     }
 
+    public function test_look_and_feel_switches_instantly_without_ai(): void
+    {
+        Http::fake(); // any AI call would be recorded
+
+        $this->postJson("/b/{$this->site->edit_token}/theme", ['palette' => 'berry'])->assertJson(['ok' => true]);
+        $this->postJson("/b/{$this->site->edit_token}/theme", ['template' => 'classic', 'font' => 'serif'])->assertOk();
+
+        $theme = $this->site->refresh()->content['theme'];
+        $this->assertSame(['template' => 'classic', 'palette' => 'berry', 'font' => 'serif'], $theme);
+        Http::assertNothingSent();
+
+        $this->postJson("/b/{$this->site->edit_token}/theme", ['palette' => 'rainbow'])->assertStatus(422);
+        $this->get("/b/{$this->site->edit_token}")->assertSee('Look &amp; feel', false)->assertSee('Claret');
+    }
+
     public function test_undo_restores_previous_version(): void
     {
         $this->aiReturns(['summary' => 'Done', 'operations' => [['op' => 'set', 'path' => 'hero.headline', 'value' => 'New headline']]]);

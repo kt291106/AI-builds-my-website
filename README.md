@@ -22,7 +22,7 @@ A Laravel app that turns whatever a business owner has (name and city, social li
   - **Classic** for services and offices
 
   The owner can switch template, palette and font at any time.
-- **Studio (one page to finish the site):** the live preview sits beside a chat box where you describe changes in plain words ("switch to the Bold template in gold", "shorter headline", "we're open 9am–9pm daily"). The same page lets you regenerate any section (or the whole site) with AI, add photos, see where every fact came from, and publish.
+- **Studio (one page to finish the site):** the live preview sits beside a chat box where you describe changes in plain words ("switch to the Bold template in gold", "shorter headline", "we're open 9am–9pm daily"). The same page has a **Look & feel** panel (six colour palettes, three layouts and three font styles, applied instantly without AI), and lets you regenerate any section (or the whole site) with AI, add photos, see where every fact came from, and publish.
 - **How changes are checked:** the live preview sits beside a chat box where you describe changes in plain words ("switch to the Bold template in gold", "shorter headline", "we're open 9am–9pm daily").
   - The AI turns your request into a short list of edits, and the code applies only the allowed ones.
   - New prices, phone numbers, hours and addresses are accepted **only if you typed them**. Anything else is refused, and the reply tells you why.
