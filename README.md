@@ -112,7 +112,3 @@ The feature tests fake the Gemini API. They cover same-name disambiguation, conf
 - `clarifications`: questions to the owner and their answers
 - `site_versions`: snapshots of the content before each regenerate or edit
 - `change_requests`: Studio requests, with the edits applied, the edits refused (and why), and their status (`applied`/`failed`/`undone`)
-
-## Implementation guide
-
-A complete walkthrough (workflow, tools, setup from scratch, where data is stored, database design, how data is saved, fetched and sent, AI calls, security, design and testing) is in [`docs/AI-Builds-My-Website-Implementation-Guide.pdf`](docs/AI-Builds-My-Website-Implementation-Guide.pdf).
