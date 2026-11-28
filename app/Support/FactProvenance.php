@@ -12,12 +12,12 @@ use App\Services\Build\Normalize;
 class FactProvenance
 {
     public const KINDS = [
-        'input' => ['Your input', 'bg-indigo-100 text-indigo-800'],
-        'document' => ['Document', 'bg-emerald-100 text-emerald-800'],
-        'photo' => ['Photo', 'bg-teal-100 text-teal-800'],
-        'link' => ['Your link', 'bg-sky-100 text-sky-800'],
-        'web' => ['Web research', 'bg-violet-100 text-violet-800'],
-        'confirmed' => ['You confirmed', 'bg-amber-100 text-amber-800'],
+        'input' => ['Your input', 'bg-ink text-ivory'],
+        'document' => ['Document', 'bg-[#E7EFE7] text-[#2F4A32]'],
+        'photo' => ['Photo', 'bg-[#EDEAE4] text-ink-2'],
+        'link' => ['Your link', 'bg-[#EDEAE4] text-ink-2'],
+        'web' => ['Web research', 'bg-[#E6E9EF] text-[#2C3A55]'],
+        'confirmed' => ['You confirmed', 'bg-gold-soft text-gold-dark'],
     ];
 
     /**

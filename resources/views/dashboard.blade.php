@@ -3,83 +3,78 @@
 
 @php
     $stats = [
-        ['Websites', $sites->count(), '🌐', 'from-indigo-500 to-violet-500'],
-        ['Published', $sites->where('status', 'published')->count(), '🚀', 'from-emerald-500 to-teal-500'],
-        ['Need your answers', $sites->where('status', 'needs_input')->count(), '🙋', 'from-amber-500 to-orange-500'],
-        ['Sources read', $sites->sum('sources_count'), '📚', 'from-fuchsia-500 to-pink-500'],
+        ['Websites', $sites->count()],
+        ['Published', $sites->where('status', 'published')->count()],
+        ['Awaiting answers', $sites->where('status', 'needs_input')->count()],
+        ['Sources read', $sites->sum('sources_count')],
     ];
-    $tplIcon = ['menu' => '🍰', 'bold' => '⚡', 'classic' => '🏛️'];
 @endphp
 
 @section('content')
-<div class="flex flex-wrap items-end justify-between gap-4" data-reveal>
+<div class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-8">
     <div>
-        <h1 class="font-display text-3xl font-bold">My <span class="text-gradient">websites</span></h1>
-        <p class="mt-1 text-sm text-slate-500">Every site you've built in this browser.</p>
+        <p class="eyebrow">Dashboard</p>
+        <h1 class="mt-2 font-display text-5xl font-semibold tracking-tight">My websites</h1>
+        <p class="mt-2 text-ink-2">Every site you have built in this browser.</p>
     </div>
-    <a href="{{ route('home') }}" class="btn-primary">✦ New website</a>
+    <a href="{{ route('home') }}" class="btn-primary">New website</a>
 </div>
 
-<div class="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-    @foreach ($stats as $i => [$label, $n, $icon, $grad])
-        <div class="glow-card card group" data-tilt="6" data-reveal="{{ $i * 70 }}">
-            <div class="flex items-center justify-between">
-                <p class="text-sm font-medium text-slate-500">{{ $label }}</p>
-                <span class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br {{ $grad }} text-white shadow-md transition group-hover:scale-110 group-hover:rotate-6">{{ $icon }}</span>
-            </div>
-            <p class="mt-2 font-display text-4xl font-bold" data-count="{{ $n }}">{{ $n }}</p>
+<dl class="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-4">
+    @foreach ($stats as [$label, $n])
+        <div class="bg-paper px-6 py-6">
+            <dt class="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{{ $label }}</dt>
+            <dd class="mt-2 font-display text-5xl font-semibold" data-count="{{ $n }}">{{ $n }}</dd>
         </div>
     @endforeach
-</div>
+</dl>
 
 @if ($sites->isEmpty())
-    <div class="glow-card card mt-6 py-20 text-center" data-reveal>
-        <div class="mx-auto grid h-20 w-20 animate-bounce place-items-center rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-3xl text-white shadow-xl">✦</div>
-        <p class="mt-6 font-display text-xl font-bold">No websites yet</p>
-        <p class="mt-1 text-sm text-slate-500">Tell us about a business and we'll build its site in about a minute.</p>
-        <a href="{{ route('home') }}" class="btn-primary mt-6">Build my first website</a>
+    <div class="card mt-8 py-20 text-center" data-reveal>
+        <p class="font-display text-3xl font-semibold">No websites yet</p>
+        <p class="mt-2 text-ink-2">Tell us about a business and we will draft its site in about a minute.</p>
+        <a href="{{ route('home') }}" class="btn-primary mt-8">Build your first website</a>
     </div>
 @else
-    <div class="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+    <div class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         @foreach ($sites as $i => $s)
             @php $tpl = $s->content['theme']['template'] ?? null; @endphp
-            <div class="glow-card card group flex flex-col !p-0" data-tilt="5" data-reveal="{{ $i * 60 }}">
-                {{-- Mini live thumbnail of the site --}}
-                <div class="relative h-40 overflow-hidden rounded-t-2xl border-b border-slate-100 bg-gradient-to-br from-indigo-50 to-fuchsia-50">
+            <article class="glow-card card group flex flex-col overflow-hidden !p-0" data-reveal="{{ $i * 60 }}">
+                {{-- Live thumbnail of the site --}}
+                <div class="relative h-44 overflow-hidden border-b border-line bg-ivory">
                     @if ($s->content)
                         <iframe src="{{ route('builder.preview', $s) }}" loading="lazy" tabindex="-1" aria-hidden="true"
-                                class="pointer-events-none absolute left-0 top-0 h-[640px] w-[1280px] origin-top-left scale-[0.3] transition duration-700 group-hover:scale-[0.32]"></iframe>
+                                class="pointer-events-none absolute left-0 top-0 h-[700px] w-[1280px] origin-top-left scale-[0.3] transition duration-700 group-hover:scale-[0.31]"></iframe>
                     @else
-                        <div class="grid h-full place-items-center text-4xl opacity-60">✦</div>
+                        <div class="grid h-full place-items-center font-display text-lg italic text-muted">Not built yet</div>
                     @endif
-                    <div class="absolute inset-0 bg-gradient-to-t from-white/90 via-transparent to-transparent"></div>
                     <div class="absolute right-3 top-3">@include('builder._status', ['status' => $s->status])</div>
                 </div>
 
-                <div class="flex flex-1 flex-col p-5">
-                    <h2 class="truncate font-display text-lg font-bold transition group-hover:text-violet-700">{{ $s->business_name }}</h2>
-                    <p class="text-sm text-slate-500">{{ $s->city ?: '—' }}@if ($s->category) · {{ ucfirst($s->category) }}@endif</p>
+                <div class="flex flex-1 flex-col p-6">
+                    <h2 class="truncate font-display text-2xl font-semibold">{{ $s->business_name }}</h2>
+                    <p class="mt-0.5 text-sm text-muted">{{ $s->city ?: '—' }}@if ($s->category) · {{ ucfirst($s->category) }}@endif</p>
 
-                    <dl class="mt-4 grid grid-cols-3 gap-2 text-center text-xs text-slate-500">
-                        <div class="rounded-xl bg-slate-50/80 p-2 transition group-hover:bg-violet-50"><dd class="text-base font-bold text-slate-800">{{ $s->sources_count }}</dd><dt>sources</dt></div>
-                        <div class="rounded-xl bg-slate-50/80 p-2 transition group-hover:bg-violet-50"><dd class="text-base font-bold text-slate-800">{{ $s->clarifications_count }}</dd><dt>questions</dt></div>
-                        <div class="rounded-xl bg-slate-50/80 p-2 transition group-hover:bg-violet-50"><dd class="text-base font-bold text-slate-800">{{ $tpl ? ($tplIcon[$tpl] ?? '').' '.ucfirst($tpl) : '—' }}</dd><dt>template</dt></div>
+                    <dl class="mt-5 grid grid-cols-3 border-y border-line py-3 text-center">
+                        <div><dd class="font-display text-xl font-semibold">{{ $s->sources_count }}</dd><dt class="text-[10px] uppercase tracking-[0.14em] text-muted">Sources</dt></div>
+                        <div class="border-x border-line"><dd class="font-display text-xl font-semibold">{{ $s->clarifications_count }}</dd><dt class="text-[10px] uppercase tracking-[0.14em] text-muted">Questions</dt></div>
+                        <div><dd class="font-display text-xl font-semibold">{{ $tpl ? ucfirst($tpl) : '—' }}</dd><dt class="text-[10px] uppercase tracking-[0.14em] text-muted">Template</dt></div>
                     </dl>
 
                     @if ($s->status === 'published')
-                        <a href="{{ $s->publicUrl() }}" target="_blank" class="mt-4 truncate text-sm font-medium text-violet-700 hover:underline">🌐 {{ $s->publicUrl() }}</a>
+                        <a href="{{ $s->publicUrl() }}" target="_blank" class="link mt-4 self-start truncate text-sm text-ink-2">{{ str_replace(['http://', 'https://'], '', $s->publicUrl()) }}</a>
                     @endif
 
-                    <div class="mt-auto flex gap-2 pt-5">
+                    <div class="mt-auto flex gap-2 pt-6">
                         <a href="{{ route('builder.show', $s) }}" class="btn-primary flex-1">Open</a>
                         @if ($s->content)
-                            <a href="{{ route('builder.studio', $s) }}" class="btn-secondary" title="Live Studio">✨</a>
-                            <a href="{{ route('builder.preview', $s) }}" target="_blank" class="btn-secondary" title="Preview">↗</a>
+                            <a href="{{ route('builder.studio', $s) }}" class="btn-secondary">Studio</a>
+                            <a href="{{ route('builder.preview', $s) }}" target="_blank" class="btn-secondary">Preview</a>
                         @endif
                     </div>
-                    <p class="mt-3 text-xs text-slate-400">Updated {{ $s->updated_at->diffForHumans() }}</p>
+                    <p class="mt-4 text-xs text-muted">Updated {{ $s->updated_at->diffForHumans() }}</p>
                 </div>
-            </div>
+            </article>
         @endforeach
     </div>
 @endif
@@ -87,11 +82,11 @@
 
 @push('scripts')
 <script>
-    // Count-up animation for the stat numbers.
+    // Count-up for the stat numbers.
     document.querySelectorAll('[data-count]').forEach(el => {
         const end = +el.dataset.count; if (!end) return;
-        let n = 0; const step = Math.max(1, Math.ceil(end / 30));
-        const t = setInterval(() => { n = Math.min(end, n + step); el.textContent = n; if (n >= end) clearInterval(t); }, 30);
+        let n = 0; const step = Math.max(1, Math.ceil(end / 24));
+        const t = setInterval(() => { n = Math.min(end, n + step); el.textContent = n; if (n >= end) clearInterval(t); }, 35);
     });
 </script>
 @endpush

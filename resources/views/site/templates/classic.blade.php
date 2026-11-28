@@ -58,7 +58,7 @@
     <div class="mx-auto max-w-6xl px-5">
         <h2 class="text-center text-3xl font-extrabold">{{ $c['highlights']['heading'] ?? 'Highlights' }}</h2>
         <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            @foreach ($highlights as $h)<li data-tilt class="flex gap-3 rounded-xl bg-white/10 p-5 transition hover:bg-white/20"><span class="text-xl">✓</span><span>{{ $h }}</span></li>@endforeach
+            @foreach ($highlights as $h)<li data-tilt class="border-t border-white/25 pt-5 transition hover:border-white"><span class="text-lg">{{ $h }}</span></li>@endforeach
         </ul>
     </div>
 </section>

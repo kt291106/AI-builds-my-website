@@ -10,52 +10,53 @@
 
 @section('content')
 {{-- Top bar --}}
-<div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+<div class="mb-8 flex flex-col gap-5 border-b border-line pb-8 lg:flex-row lg:items-end lg:justify-between">
     <div>
-        <div class="flex items-center gap-3">
-            <h1 class="text-2xl font-bold">{{ $site->business_name }}</h1>
+        <p class="eyebrow">Editor</p>
+        <div class="mt-2 flex flex-wrap items-center gap-3">
+            <h1 class="font-display text-4xl font-semibold tracking-tight">{{ $site->business_name }}</h1>
             @include('builder._status', ['status' => $site->status])
         </div>
         @if ($published)
-            <p class="mt-1 text-sm">Live at <a class="font-medium text-indigo-700 underline" href="{{ $site->publicUrl() }}" target="_blank">{{ $site->publicUrl() }}</a></p>
+            <p class="mt-2 text-sm text-ink-2">Live at <a class="link font-medium text-ink" href="{{ $site->publicUrl() }}" target="_blank">{{ $site->publicUrl() }}</a></p>
         @else
-            <p class="mt-1 text-sm text-slate-500">Will be published at {{ $site->publicUrl() }}</p>
+            <p class="mt-2 text-sm text-muted">Will be published at {{ $site->publicUrl() }}</p>
         @endif
     </div>
     <div class="flex flex-wrap gap-2">
-        <a class="btn-primary" href="{{ route('builder.studio', $site) }}">✨ Live Studio</a>
-        <a class="btn-secondary" href="{{ route('builder.preview', $site) }}" target="_blank">Preview ↗</a>
-        <form method="POST" action="{{ route('builder.regenerateAll', $site) }}" data-busy="Rewriting your whole site…"
+        <a class="btn-secondary" href="{{ route('builder.preview', $site) }}" target="_blank">Preview</a>
+        <form method="POST" action="{{ route('builder.regenerateAll', $site) }}" data-busy="Rewriting your website"
               onsubmit="return confirm('Rewrite all text with AI? Your manual edits will be replaced (a backup version is saved).')">
-            @csrf <button class="btn-secondary">↻ Regenerate all</button>
+            @csrf <button class="btn-secondary">Regenerate all</button>
         </form>
         @if ($published)
             <form method="POST" action="{{ route('builder.unpublish', $site) }}">@csrf <button class="btn-danger">Unpublish</button></form>
         @else
             <form method="POST" action="{{ route('builder.publish', $site) }}"
                   @if ($site->warnings) onsubmit="return confirm('Some sections still have unchecked warnings. Publish anyway?')" @endif>
-                @csrf <button class="btn-primary">🚀 Publish</button>
+                @csrf <button class="btn-primary">Publish</button>
             </form>
         @endif
     </div>
 </div>
 
 @if ($site->built_without_ai)
-    <div class="mb-6 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
-        This is a basic version built without AI. When the AI is back, use <b>Regenerate all</b> (or
-        <form class="inline" method="POST" action="{{ route('builder.restart', $site) }}" data-busy="Re-reading your sources…">@csrf<button class="underline">re-read all sources</button></form>).
+    <div class="mb-6 border-l-2 border-gold bg-paper px-4 py-3 text-sm text-ink-2">
+        This is a basic version built without AI. When the AI is available again, use <b>Regenerate all</b>, or
+        <form class="inline" method="POST" action="{{ route('builder.restart', $site) }}" data-busy="Re-reading your sources">@csrf<button class="link font-semibold text-ink">re-read all sources</button></form>.
     </div>
 @endif
 
-<a href="{{ route('builder.studio', $site) }}" data-tilt="3" class="glow-card group mb-6 flex items-center justify-between gap-4 overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 p-5 text-white shadow-xl shadow-violet-500/20">
-    <div class="flex items-center gap-4">
-        <span class="grid h-12 w-12 place-items-center rounded-2xl bg-white/15 text-2xl backdrop-blur transition group-hover:rotate-12 group-hover:scale-110">✨</span>
-        <div>
-            <p class="font-display text-lg font-bold">Change your site by just saying it</p>
-            <p class="text-sm text-white/80">“Make it green”, “shorter headline”, “we're open 9–9 daily” — see the result live, undo anytime.</p>
-        </div>
+<a href="{{ route('builder.studio', $site) }}" class="glow-card group mb-8 flex flex-col justify-between gap-4 rounded-lg bg-ink px-7 py-6 text-ivory sm:flex-row sm:items-center">
+    <div>
+        <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-gold">Live Studio</p>
+        <p class="mt-1 font-display text-2xl font-semibold">Change your site by simply describing it.</p>
+        <p class="mt-1 text-sm text-ivory/70">“Use a darker palette”, “shorter headline”, “we are open 9 to 9 daily” — see it live, undo at any time.</p>
     </div>
-    <span class="hidden shrink-0 rounded-xl bg-white px-4 py-2 text-sm font-bold text-violet-700 transition group-hover:translate-x-1 sm:inline">Open Live Studio →</span>
+    <span class="inline-flex shrink-0 items-center gap-2 self-start rounded-md border border-ivory/30 px-4 py-2 text-sm font-semibold transition group-hover:border-gold group-hover:bg-gold sm:self-auto">
+        Open Studio
+        <svg class="icon transition group-hover:transtone-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg>
+    </span>
 </a>
 
 {{-- Empty forms that the per-section regenerate controls attach to (forms can't be nested). --}}
@@ -72,10 +73,10 @@
                 <label class="label">Template</label>
                 <div class="grid gap-2 sm:grid-cols-3">
                     @foreach ($templates as $key => $desc)
-                        <label class="cursor-pointer rounded-lg border border-slate-200 p-3 text-sm hover:border-indigo-300 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50">
+                        <label class="cursor-pointer rounded-lg border border-stone-200 p-3 text-sm hover:border-ink/40 has-[:checked]:border-ink has-[:checked]:bg-ivory">
                             <input type="radio" name="content[theme][template]" value="{{ $key }}" class="mr-1" @checked(($c['theme']['template'] ?? 'classic') === $key)>
                             <b>{{ ucfirst($key) }}</b>
-                            <span class="mt-1 block text-xs text-slate-500">{{ \Illuminate\Support\Str::after($desc, '— ') }}</span>
+                            <span class="mt-1 block text-xs text-stone-500">{{ \Illuminate\Support\Str::after($desc, '— ') }}</span>
                         </label>
                     @endforeach
                 </div>
@@ -128,12 +129,12 @@
             <div><label class="label">Heading</label><input class="field" name="content[gallery][heading]" maxlength="80" value="{{ $c['gallery']['heading'] ?? 'Gallery' }}"></div>
             @php $heroChoice = $c['gallery']['hero'] ?? null; @endphp
             @if ($images->isEmpty())
-                <p class="text-sm text-slate-500">No photos yet. Add some below — the first one becomes the banner.</p>
+                <p class="text-sm text-stone-500">No photos yet. Add some below — the first one becomes the banner.</p>
             @else
-                <p class="text-xs text-slate-500">Tick photos to show them. Pick one as the banner (top of the page).</p>
+                <p class="text-xs text-stone-500">Tick photos to show them. Pick one as the banner (top of the page).</p>
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     @foreach ($images as $img)
-                        <div class="overflow-hidden rounded-lg border border-slate-200">
+                        <div class="overflow-hidden rounded-lg border border-stone-200">
                             <img src="{{ route('media', $img) }}?t={{ $site->edit_token }}" alt="" class="aspect-square w-full object-cover">
                             <div class="space-y-1 p-2 text-xs">
                                 <label class="flex items-center gap-1"><input type="checkbox" name="content[gallery][images][]" value="{{ $img->id }}" @checked(in_array($img->id, $c['gallery']['images'] ?? []))> Show</label>
@@ -142,15 +143,15 @@
                         </div>
                     @endforeach
                 </div>
-                <div class="flex gap-4 text-xs text-slate-600">
+                <div class="flex gap-4 text-xs text-stone-600">
                     <label class="flex items-center gap-1"><input type="radio" name="content[gallery][hero]" value="" @checked($heroChoice === null)> Banner: first shown photo</label>
                     <label class="flex items-center gap-1"><input type="radio" name="content[gallery][hero]" value="0" @checked($heroChoice === 0)> No banner photo</label>
                 </div>
             @endif
             <div>
                 <label class="label">Add photos</label>
-                <input type="file" name="new_images[]" multiple accept=".jpg,.jpeg,.png,.webp" class="field file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1 file:text-indigo-700">
-                <p class="mt-1 text-xs text-slate-500">Uploaded when you click Save.</p>
+                <input type="file" name="new_images[]" multiple accept=".jpg,.jpeg,.png,.webp" class="field file:mr-3 file:rounded-md file:border-0 file:bg-ivory file:px-3 file:py-1 file:text-ink">
+                <p class="mt-1 text-xs text-stone-500">Uploaded when you click Save.</p>
             </div>
         </x-section>
 
@@ -173,22 +174,22 @@
         </x-section>
 
         <div class="sticky bottom-4 z-10">
-            <button class="btn-primary w-full py-3 shadow-lg">💾 Save changes</button>
+            <button class="btn-primary w-full py-3 shadow-lg">Save changes</button>
         </div>
     </form>
 
     <aside class="space-y-6 lg:col-span-5">
         <div class="card p-0">
-            <div class="flex items-center justify-between border-b border-slate-100 px-4 py-2 text-sm">
+            <div class="flex items-center justify-between border-b border-stone-100 px-4 py-2 text-sm">
                 <span class="font-semibold">Live preview</span>
-                <span class="text-xs text-slate-500">Save to refresh</span>
+                <span class="text-xs text-stone-500">Save to refresh</span>
             </div>
             <iframe src="{{ route('builder.preview', $site) }}" class="h-[520px] w-full rounded-b-xl" title="Preview"></iframe>
         </div>
 
         <div class="card">
-            <h2 class="font-semibold">Facts we used — and where they came from</h2>
-            <p class="mt-1 text-xs text-slate-500">Only these facts were given to the AI. Anything missing is shown as “not provided”, never made up.</p>
+            <p class="eyebrow">Provenance</p><h2 class="mt-1 font-display text-2xl font-semibold">Facts we used</h2>
+            <p class="mt-1 text-xs text-stone-500">Only these facts were given to the AI. Anything missing is shown as “not provided”, never made up.</p>
             <div class="mt-2 flex flex-wrap gap-1">
                 @foreach (\App\Support\FactProvenance::KINDS as [$kl, $kc])<span class="badge {{ $kc }}">{{ $kl }}</span>@endforeach
             </div>
@@ -198,15 +199,15 @@
                 };
             @endphp
             <dl class="mt-4 space-y-3 text-sm">
-                <div class="grid grid-cols-3 gap-2"><dt class="text-slate-500">Type</dt><dd class="col-span-2 {{ ($f['category'] ?? null) ? '' : 'italic text-slate-400' }}">{{ ($f['category'] ?? null) ?: 'not provided' }}</dd></div>
+                <div class="grid grid-cols-3 gap-2"><dt class="text-stone-500">Type</dt><dd class="col-span-2 {{ ($f['category'] ?? null) ? '' : 'italic text-stone-400' }}">{{ ($f['category'] ?? null) ?: 'not provided' }}</dd></div>
                 @foreach (['phone' => 'Phone', 'email' => 'Email', 'address' => 'Address', 'hours' => 'Hours', 'website' => 'Website', 'year_founded' => 'Founded', 'owner_name' => 'Owner'] as $k => $label)
                     <div class="grid grid-cols-3 gap-2">
-                        <dt class="text-slate-500">{{ $label }}</dt>
+                        <dt class="text-stone-500">{{ $label }}</dt>
                         <dd class="col-span-2 space-y-1">
                             @forelse ($provenance[$k] ?? [] as $entry)
                                 <div><span class="break-words">{{ $entry['value'] }}</span> {!! $badges($entry) !!}</div>
                             @empty
-                                <span class="italic text-slate-400">not provided</span>
+                                <span class="italic text-stone-400">not provided</span>
                             @endforelse
                         </dd>
                     </div>
@@ -215,7 +216,7 @@
             @foreach (['services' => 'Products & services', 'highlights' => 'Highlights'] as $k => $label)
                 @if (!empty($provenance[$k]))
                     <details class="mt-3 text-sm" @if ($k === 'services') open @endif>
-                        <summary class="cursor-pointer font-medium text-slate-700">{{ $label }} ({{ count($provenance[$k]) }})</summary>
+                        <summary class="cursor-pointer font-medium text-stone-700">{{ $label }} ({{ count($provenance[$k]) }})</summary>
                         <ul class="mt-2 space-y-1">
                             @foreach ($provenance[$k] as $entry)<li>{{ $entry['value'] }} {!! $badges($entry) !!}</li>@endforeach
                         </ul>
@@ -223,7 +224,7 @@
                 @endif
             @endforeach
             @if (!empty($site->raw_facts['dropped']))
-                <details class="mt-3 text-xs text-slate-500">
+                <details class="mt-3 text-xs text-stone-500">
                     <summary class="cursor-pointer">{{ count($site->raw_facts['dropped']) }} AI suggestions rejected (not found in any source)</summary>
                     <ul class="mt-1 list-disc pl-4">
                         @foreach (array_slice($site->raw_facts['dropped'], 0, 15) as $d)<li>{{ $d['field'] }}: “{{ \Illuminate\Support\Str::limit($d['value'], 80) }}”</li>@endforeach
@@ -232,16 +233,16 @@
             @endif
             @php $answered = $site->clarifications->where('status', '!=', 'open'); @endphp
             @if ($answered->isNotEmpty())
-                <details class="mt-3 text-xs text-slate-500">
+                <details class="mt-3 text-xs text-stone-500">
                     <summary class="cursor-pointer">Your answers ({{ $answered->count() }})</summary>
                     <ul class="mt-1 list-disc pl-4">
-                        @foreach ($answered as $q)<li>{{ $q->question }} → <b>{{ $q->status === 'skipped' ? 'skipped' : collect($q->options)->firstWhere('value', $q->answer)['label'] ?? $q->answer }}</b></li>@endforeach
+                        @foreach ($answered as $q)<li>{{ $q->question }} <b>{{ $q->status === 'skipped' ? 'skipped' : collect($q->options)->firstWhere('value', $q->answer)['label'] ?? $q->answer }}</b></li>@endforeach
                     </ul>
                 </details>
             @endif
             <form method="POST" action="{{ route('builder.restart', $site) }}" class="mt-4" data-busy="Re-reading your sources…"
                   onsubmit="return confirm('Re-read all sources and ask the questions again? Your current text stays until regenerated.')">
-                @csrf <button class="text-xs text-indigo-700 underline">Re-read sources & re-check facts</button>
+                @csrf <button class="text-xs text-ink underline">Re-read sources & re-check facts</button>
             </form>
         </div>
 

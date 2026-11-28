@@ -28,7 +28,7 @@ A Laravel app that turns whatever a business owner has (name and city, social li
   - New prices, phone numbers, hours and addresses are accepted **only if you typed them**. Anything else is refused, and the reply tells you why.
   - You can switch the preview between desktop, tablet and mobile, and undo any change with one click.
 - **Dashboard:** live thumbnails of every site you've built, with its status, sources read, questions asked and template.
-- **Interface:** animated glass cards with a 3D tilt and glowing border on hover, flip cards for "How it works", drag-and-drop file upload, and scroll-in animations. The public sites get hover effects and scroll reveals too. Motion turns off for users who have reduced motion set in their system settings.
+- **Interface:** an editorial design with an ivory background, near-black ink and a single muted gold accent; bold serif headings (Fraunces) with clean sans-serif text (Inter); hairline borders and no emojis. Interactions are restrained: cards lift slightly and draw a gold line on hover, the "How it works" cards flip to reveal detail, and content fades in as you scroll. Published sites use six refined palettes (navy, bottle green, terracotta, claret, noir, champagne). All motion is turned off for users who prefer reduced motion.
 - **Publish:** one click makes the site public at `/sites/{slug}` (e.g. `/sites/abc-bakery-mumbai`). You can unpublish too.
 - **Resilience:**
   - AI calls are retried with backoff

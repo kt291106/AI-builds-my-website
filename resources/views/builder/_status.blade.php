@@ -1,11 +1,11 @@
 @php
     $map = [
-        'published' => ['Published', 'bg-emerald-100 text-emerald-800'],
-        'generated' => ['Draft ready', 'bg-indigo-100 text-indigo-800'],
-        'needs_input' => ['Needs your answers', 'bg-amber-100 text-amber-800'],
-        'ai_failed' => ['AI unavailable', 'bg-rose-100 text-rose-800'],
-        'draft' => ['Not built', 'bg-slate-100 text-slate-700'],
+        'published' => ['Published', 'bg-[#E7EFE7] text-[#2F4A32]'],
+        'generated' => ['Draft ready', 'bg-ink text-ivory'],
+        'needs_input' => ['Needs your answers', 'bg-gold-soft text-gold-dark'],
+        'ai_failed' => ['AI unavailable', 'bg-[#F4E4E1] text-[#7A2E2E]'],
+        'draft' => ['Not built', 'bg-stone-100 text-stone-700'],
     ];
-    [$text, $cls] = $map[$status] ?? [$status, 'bg-slate-100 text-slate-700'];
+    [$text, $cls] = $map[$status] ?? [$status, 'bg-stone-100 text-stone-700'];
 @endphp
 <span class="badge {{ $cls }}">{{ $text }}</span>

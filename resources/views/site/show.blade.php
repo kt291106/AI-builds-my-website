@@ -49,7 +49,7 @@
 </head>
 <body class="overflow-x-hidden antialiased">
 @if ($preview)
-    <div class="bg-amber-400 px-4 py-1 text-center text-xs font-semibold text-amber-950">
+    <div class="bg-[#141414] px-4 py-1.5 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-[#F6F3EE]">
         Preview · {{ ucfirst($template) }} template · {{ $site->status === 'published' ? 'this site is live' : 'not published yet' }}
     </div>
 @endif

@@ -17,18 +17,18 @@ class SitePresenter
     ];
 
     public const PALETTES = [
-        'ocean' => ['#0369a1', '#0c4a6e', '#e0f2fe', '#f8fafc'],
-        'forest' => ['#15803d', '#14532d', '#dcfce7', '#f7fdf9'],
-        'sunset' => ['#c2410c', '#7c2d12', '#ffedd5', '#fffaf5'],
-        'berry' => ['#be185d', '#831843', '#fce7f3', '#fffafc'],
-        'slate' => ['#334155', '#0f172a', '#e2e8f0', '#f8fafc'],
-        'gold' => ['#a16207', '#713f12', '#fef9c3', '#fffdf5'],
+        'ocean' => ['#1F3A5F', '#0F1E33', '#E6EAF0', '#FAF9F6'],   // navy
+        'forest' => ['#2F5D46', '#16291F', '#E4ECE6', '#F8F7F3'],  // bottle green
+        'sunset' => ['#A0522D', '#4A2414', '#F3E6DC', '#FBF8F4'],  // terracotta
+        'berry' => ['#7A2338', '#3A0F1A', '#F2E3E6', '#FBF8F7'],   // claret
+        'slate' => ['#1C1C1C', '#0B0B0B', '#ECE8E1', '#F7F5F0'],   // noir
+        'gold' => ['#A8834A', '#2B2419', '#F2EADC', '#FAF7F1'],    // champagne
     ];
 
     private const FONTS = [
-        'modern' => ['Inter:wght@400;600;800', "'Inter'", "'Inter'"],
-        'serif' => ['Playfair+Display:wght@600;800&family=Source+Sans+3:wght@400;600', "'Playfair Display'", "'Source Sans 3'"],
-        'friendly' => ['Poppins:wght@400;600;800', "'Poppins'", "'Poppins'"],
+        'modern' => ['Inter:wght@400;500;600;700', "'Inter'", "'Inter'"],
+        'serif' => ['Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600', "'Fraunces'", "'Inter'"],
+        'friendly' => ['Manrope:wght@400;500;600;700;800', "'Manrope'", "'Manrope'"],
     ];
 
     private const SOCIAL_NAMES = [

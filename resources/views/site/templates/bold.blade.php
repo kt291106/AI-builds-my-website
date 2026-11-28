@@ -59,7 +59,7 @@
 @if ($show('highlights') && $highlights)
 <section class="bg-p py-16 text-white">
     <div class="mx-auto flex max-w-7xl flex-wrap justify-center gap-x-12 gap-y-6 px-6 text-center">
-        @foreach ($highlights as $h)<p class="text-lg font-bold uppercase tracking-wide">★ {{ $h }}</p>@endforeach
+        @foreach ($highlights as $h)<p class="border-l-2 border-white/40 pl-4 text-lg font-bold uppercase tracking-wide">{{ $h }}</p>@endforeach
     </div>
 </section>
 @endif

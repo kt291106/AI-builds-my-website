@@ -78,8 +78,13 @@ The AI never edits the page directly. `ChangeRequestService` checks each operati
 
 Refused operations are shown to the owner with the reason. If the request needs a fact we don't have, the AI asks for it ("needs_info") instead of guessing. Every applied change is snapshotted first, so Undo is one click. Each request is stored in `change_requests`, which gives a history of every change.
 
-### 10. A UI that feels like a product
-The interface uses glass cards, 3D tilt, an animated gradient glow border with a spotlight that follows the mouse, flip cards, scroll reveals, a drag-and-drop upload zone, live site thumbnails, and a progress overlay that shows what the AI is doing. It's all plain CSS plus about 40 lines of vanilla JS: no frontend framework, no build step. All motion turns off under `prefers-reduced-motion`.
+### 10. A restrained, editorial interface
+A first version used gradients, glowing borders and emojis, and it looked generic, like many AI-made tools. The final design borrows from print instead:
+- an ivory page, near-black ink and one muted gold accent
+- a bold serif for headings (Fraunces) and Inter for text
+- hairline borders and generous spacing, with no emojis or decorative symbols
+
+Motion is kept deliberate: cards lift slightly and draw a gold line on hover, the process cards flip to reveal detail, and content fades in on scroll. Anything already on screen is shown immediately, so nothing waits on an animation. The public-site palettes were reworked into deeper tones too: navy, bottle green, terracotta, claret, noir and champagne. It is all plain CSS with a few lines of vanilla JavaScript: no frontend framework and no build step.
 
 ### 11. Simple stack
 - Blade with Tailwind's CDN build means no Node toolchain, which keeps setup to `composer install`.

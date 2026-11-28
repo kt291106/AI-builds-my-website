@@ -39,7 +39,7 @@
     <div class="text-center">
         <h2 class="text-4xl font-extrabold text-d">{{ $servicesHeading }}</h2>
         @if (!empty($c['services']['intro']))<p class="mt-3 text-slate-600">{{ $c['services']['intro'] }}</p>@endif
-        <p class="mt-2 text-p">✦ ✦ ✦</p>
+        <div class="mx-auto mt-5 h-px w-16 bg-p"></div>
     </div>
     <ul class="mt-10 space-y-6">
         @foreach ($services as $s)
@@ -59,7 +59,7 @@
 @if ($show('highlights') && $highlights)
 <section class="border-y border-s bg-white py-12">
     <ul class="mx-auto grid max-w-5xl gap-6 px-5 text-center sm:grid-cols-2 lg:grid-cols-3">
-        @foreach ($highlights as $h)<li class="text-slate-700"><span class="mb-2 block text-2xl text-p">❦</span>{{ $h }}</li>@endforeach
+        @foreach ($highlights as $h)<li class="text-slate-700"><span class="mx-auto mb-4 block h-px w-10 bg-p"></span>{{ $h }}</li>@endforeach
     </ul>
 </section>
 @endif

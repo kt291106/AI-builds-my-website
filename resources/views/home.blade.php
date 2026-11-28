@@ -2,62 +2,64 @@
 
 @php
     $steps = [
-        ['📥', 'Read', 'Your PDFs, price lists, photos, website and social links.', 'Text from PDFs, Word and Excel files. Menus and signboards read from photos. Web pages, schema.org data and tel: links. Instagram & Facebook login walls are detected — never bypassed.'],
-        ['🔎', 'Verify', 'Every fact must be found in a source.', 'The AI proposes facts and cites a source. Plain PHP then checks each value really appears there. Anything it can\'t find is rejected — and shown to you.'],
-        ['🙋', 'Ask', 'If sources disagree, you decide.', 'Two phone numbers? Several businesses with your name? A price that differs between your menu and website? You get a simple question instead of a guess.'],
-        ['✍️', 'Write', 'AI writes copy from verified facts only.', 'The writer never sees raw files — only the checked fact sheet. Prices, phones and addresses are copied in by code. Unbacked claims like “best in town” are flagged.'],
-        ['🚀', 'Publish', 'Tweak by just saying it, then go live.', 'Use Live Studio — “make it green”, “shorter headline” — with instant preview and undo. One click gives you a public link.'],
+        ['Read', 'Your PDFs, price lists, photos, website and social links.', 'Text from PDF, Word and Excel files. Menus and signboards read from photos. Web pages, structured data and phone links. Social login walls are detected and reported, never bypassed.'],
+        ['Verify', 'Every fact must be found in a source.', 'The AI proposes facts and cites where it found them. Plain code then checks each value really appears there. Anything it cannot find is rejected, and shown to you.'],
+        ['Ask', 'When sources disagree, you decide.', 'Two phone numbers, several businesses with your name, a price that differs between menu and website: you get a simple question instead of a guess.'],
+        ['Write', 'Copy written from verified facts only.', 'The writer never sees raw files, only the checked fact sheet. Prices, phone numbers and addresses are copied in by code. Unbacked claims are flagged for you.'],
+        ['Publish', 'Refine in plain words, then go live.', 'In Live Studio, describe a change and watch the preview update. Undo at any time. One click gives you a public address.'],
     ];
 @endphp
 
 @section('content')
 {{-- ===== Hero ===== --}}
-<section class="relative pb-10 pt-6 text-center" data-reveal>
-    <span class="inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white/70 px-4 py-1.5 text-xs font-semibold text-violet-700 shadow-sm backdrop-blur">
-        <span class="relative flex h-2 w-2"><span class="absolute h-full w-full animate-ping rounded-full bg-violet-400 opacity-75"></span><span class="relative h-2 w-2 rounded-full bg-violet-500"></span></span>
-        Powered by Gemini · Zero invented facts
-    </span>
-    <h1 class="mx-auto mt-6 max-w-4xl font-display text-4xl font-bold leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
-        Tell us what you have.<br><span class="text-gradient">We'll build your website.</span>
-    </h1>
-    <p class="mx-auto mt-6 max-w-2xl text-lg text-slate-600">
-        Share any mix of links, files and photos. We read them, check every fact, ask you when unsure — and hand you a site that's ready to publish.
-    </p>
-    <div class="mt-8 flex flex-wrap justify-center gap-3 text-sm">
-        @foreach (['⚡ Ready in about a minute', '🛡️ Facts verified against sources', '🎨 3 templates, picked for your business'] as $pill)
-            <span class="rounded-full border border-white/80 bg-white/70 px-4 py-2 font-medium text-slate-700 shadow-sm backdrop-blur">{{ $pill }}</span>
-        @endforeach
+<section class="grid gap-10 border-b border-line pb-14 pt-4 lg:grid-cols-12">
+    <div class="lg:col-span-8">
+        <p class="eyebrow">Website builder for small businesses</p>
+        <h1 class="mt-5 font-display text-5xl font-semibold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl">
+            Your business, online.<br><span class="italic text-gold">Built only from facts.</span>
+        </h1>
     </div>
+    <div class="flex flex-col justify-end lg:col-span-4">
+        <p class="text-lg leading-relaxed text-ink-2">
+            Share your links, documents and photos. We read them, check every detail, ask you whenever something is unclear, and hand you a website ready to publish.
+        </p>
+    </div>
+    <dl class="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3 lg:col-span-12">
+        @foreach ([['Verified', 'Every fact traced to a source'], ['Never guessed', 'Missing details are marked, not invented'], ['About a minute', 'From your inputs to a draft site']] as [$k, $v])
+            <div class="bg-paper px-6 py-5">
+                <dt class="font-display text-2xl font-semibold">{{ $k }}</dt>
+                <dd class="mt-1 text-sm text-muted">{{ $v }}</dd>
+            </div>
+        @endforeach
+    </dl>
 </section>
 
-<div class="grid gap-8 lg:grid-cols-5">
+<div class="grid gap-10 pt-12 lg:grid-cols-12">
     {{-- ===== Form ===== --}}
-    <form method="POST" action="{{ route('sites.store') }}" enctype="multipart/form-data" data-busy="Building your website…" data-reveal="100"
-          class="glow-card card space-y-6 !p-7 lg:col-span-3">
+    <form method="POST" action="{{ route('sites.store') }}" enctype="multipart/form-data" data-busy="Building your website" data-reveal="100"
+          class="glow-card card space-y-7 !p-8 lg:col-span-7">
         @csrf
-        <div class="flex items-center gap-3">
-            <span class="grid h-10 w-10 place-items-center rounded-xl bg-violet-100 text-lg">🏪</span>
-            <div>
-                <h2 class="font-display text-xl font-bold">Your business</h2>
-                <p class="text-sm text-slate-500">Only the name is required. The more you share, the better the site.</p>
-            </div>
+        <div class="border-b border-line pb-5">
+            <p class="eyebrow">Step one</p>
+            <h2 class="mt-2 font-display text-3xl font-semibold">Tell us about the business</h2>
+            <p class="mt-1 text-sm text-muted">Only the name is required. The more you share, the richer the site.</p>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid gap-5 sm:grid-cols-2">
             <div>
-                <label class="label" for="business_name">Business name *</label>
-                <input class="field" id="business_name" name="business_name" required maxlength="120" value="{{ old('business_name') }}" placeholder="e.g. ABC Bakery">
+                <label class="label" for="business_name">Business name</label>
+                <input class="field" id="business_name" name="business_name" required maxlength="120" value="{{ old('business_name') }}" placeholder="ABC Bakery">
             </div>
             <div>
                 <label class="label" for="city">City</label>
-                <input class="field" id="city" name="city" maxlength="80" value="{{ old('city') }}" placeholder="e.g. Mumbai">
+                <input class="field" id="city" name="city" maxlength="80" value="{{ old('city') }}" placeholder="Mumbai">
             </div>
         </div>
 
         <div>
-            <label class="label" for="links">Website & social media links</label>
-            <textarea class="field" id="links" name="links" rows="3" placeholder="One per line: yourwebsite.com, instagram.com/yourshop, facebook.com/yourshop">{{ old('links') }}</textarea>
-            <p class="mt-1.5 text-xs text-slate-500">Some social sites block automated reading — we'll tell you, and still link to them.</p>
+            <label class="label" for="links">Website and social media</label>
+            <textarea class="field" id="links" name="links" rows="3" placeholder="One per line — yourwebsite.com, instagram.com/yourshop">{{ old('links') }}</textarea>
+            <p class="mt-2 text-xs text-muted">Some social networks block automated reading. We will tell you, and still link to them.</p>
         </div>
 
         <div>
@@ -65,67 +67,72 @@
             <input class="field" id="google_url" name="google_url" type="url" value="{{ old('google_url') }}" placeholder="https://maps.app.goo.gl/…">
         </div>
 
-        {{-- Drag & drop upload zone --}}
         <div>
-            <label class="label">Files — brochure PDF, price list, menu, photos</label>
-            <label id="drop" for="files" class="group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-violet-200 bg-violet-50/40 px-4 py-8 text-center transition hover:border-violet-400 hover:bg-violet-50">
-                <span class="grid h-12 w-12 place-items-center rounded-2xl bg-white text-2xl shadow-sm transition group-hover:-translate-y-1 group-hover:scale-110">📎</span>
-                <span class="text-sm font-semibold text-slate-700">Drop files here or <span class="text-violet-700 underline">browse</span></span>
-                <span class="text-xs text-slate-500">PDF, DOCX, XLSX, CSV, TXT, JPG, PNG, WebP · up to 10 files, 10 MB each</span>
+            <span class="label">Documents and photos</span>
+            <label id="drop" for="files" class="group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border border-dashed border-ink/25 bg-ivory/60 px-4 py-9 text-center transition hover:border-ink hover:bg-ivory">
+                <svg class="h-6 w-6 text-ink-2 transition group-hover:-translate-y-0.5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                <span class="text-sm font-medium">Drop files here, or <span class="underline underline-offset-4">browse</span></span>
+                <span class="text-xs text-muted">PDF, DOCX, XLSX, CSV, TXT, JPG, PNG, WebP — up to 10 files, 10 MB each</span>
                 <input class="sr-only" id="files" name="files[]" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.md,.docx,.xlsx">
             </label>
-            <ul id="file-list" class="mt-3 flex flex-wrap gap-2"></ul>
+            <ul id="file-list" class="mt-3 space-y-1.5"></ul>
         </div>
 
         <div>
-            <label class="label" for="notes">Anything else? <span class="font-normal text-slate-400">(optional)</span></label>
-            <textarea class="field" id="notes" name="notes" rows="3" maxlength="5000" placeholder="Opening hours, what makes you special, delivery areas…">{{ old('notes') }}</textarea>
+            <label class="label" for="notes">Anything else <span class="normal-case tracking-normal text-muted">(optional)</span></label>
+            <textarea class="field" id="notes" name="notes" rows="3" maxlength="5000" placeholder="Opening hours, what makes you different, delivery areas…">{{ old('notes') }}</textarea>
         </div>
 
         <button class="btn-primary group w-full !py-4 !text-base">
-            <span class="transition group-hover:rotate-12 group-hover:scale-125">✦</span> Build my website
+            Build my website
+            <svg class="icon transition group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg>
         </button>
     </form>
 
-    {{-- ===== Side: flip cards + your sites ===== --}}
-    <aside class="space-y-4 lg:col-span-2">
-        <div class="flex items-end justify-between" data-reveal="150">
-            <h2 class="font-display text-xl font-bold">How it works</h2>
-            <span class="text-xs text-slate-500">Hover a card to flip it ↻</span>
+    {{-- ===== Process (flip cards) ===== --}}
+    <aside class="lg:col-span-5">
+        <div class="flex items-end justify-between border-b border-line pb-4" data-reveal="150">
+            <div>
+                <p class="eyebrow">The process</p>
+                <h2 class="mt-2 font-display text-3xl font-semibold">How it works</h2>
+            </div>
+            <span class="text-xs text-muted">Hover to read more</span>
         </div>
-        @foreach ($steps as $i => [$icon, $title, $front, $back])
-            <div class="flip h-[7.5rem] cursor-pointer" data-reveal="{{ 200 + $i * 80 }}" tabindex="0">
-                <div class="flip-inner">
-                    <div class="flip-face flex items-center gap-4 border border-white bg-white p-4 shadow-[0_8px_30px_rgba(15,23,42,0.06)]">
-                        <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-indigo-50 to-fuchsia-50 text-2xl shadow-inner">{{ $icon }}</span>
-                        <div>
-                            <p class="text-xs font-bold uppercase tracking-widest text-violet-500">Step {{ $i + 1 }}</p>
-                            <p class="font-display text-lg font-bold">{{ $title }}</p>
-                            <p class="text-sm text-slate-600">{{ $front }}</p>
+
+        <div class="mt-5 space-y-3">
+            @foreach ($steps as $i => [$title, $front, $back])
+                <div class="flip h-[7.25rem] cursor-pointer" data-reveal="{{ 200 + $i * 70 }}" tabindex="0">
+                    <div class="flip-inner">
+                        <div class="flip-face flex items-center gap-6 border border-line bg-paper px-6">
+                            <span class="font-display text-4xl font-semibold text-gold">{{ sprintf('%02d', $i + 1) }}</span>
+                            <div class="border-l border-line pl-6">
+                                <p class="font-display text-xl font-semibold">{{ $title }}</p>
+                                <p class="mt-0.5 text-sm text-ink-2">{{ $front }}</p>
+                            </div>
+                        </div>
+                        <div class="flip-face flip-back flex items-center bg-ink px-6 text-sm leading-relaxed text-ivory/90">
+                            {{ $back }}
                         </div>
                     </div>
-                    <div class="flip-face flip-back flex items-center bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-4 text-sm leading-snug text-white shadow-xl">
-                        {{ $back }}
-                    </div>
                 </div>
-            </div>
-        @endforeach
+            @endforeach
+        </div>
 
-        <div class="card border-amber-200/70 !bg-amber-50/70" data-reveal="650">
-            <p class="font-display font-bold text-amber-900">🛡️ The golden rule</p>
-            <p class="mt-1 text-sm text-amber-900/80">We never invent facts. Missing opening hours show as “not provided” — never made up.</p>
+        <div class="mt-6 border-l-2 border-gold bg-paper px-5 py-4" data-reveal="600">
+            <p class="font-display text-lg font-semibold">The golden rule</p>
+            <p class="mt-1 text-sm text-ink-2">We never invent facts. If your opening hours are unknown, the site says so, rather than making them up.</p>
         </div>
 
         @if ($mine->isNotEmpty())
-            <div class="card" data-reveal="700">
-                <div class="flex items-center justify-between">
-                    <h2 class="font-display font-bold">Your recent sites</h2>
-                    <a href="{{ route('dashboard') }}" class="text-xs font-semibold text-violet-700 hover:underline">View all →</a>
+            <div class="mt-6" data-reveal="650">
+                <div class="flex items-center justify-between border-b border-line pb-3">
+                    <h2 class="font-display text-xl font-semibold">Recent sites</h2>
+                    <a href="{{ route('dashboard') }}" class="link text-xs font-semibold uppercase tracking-[0.14em]">View all</a>
                 </div>
-                <ul class="mt-3 divide-y divide-slate-100 text-sm">
+                <ul class="divide-y divide-line">
                     @foreach ($mine->take(5) as $s)
-                        <li class="flex items-center justify-between py-2">
-                            <a class="font-medium text-slate-800 transition hover:translate-x-1 hover:text-violet-700" href="{{ route('builder.show', $s) }}">{{ $s->business_name }}</a>
+                        <li class="flex items-center justify-between py-3">
+                            <a class="link font-medium" href="{{ route('builder.show', $s) }}">{{ $s->business_name }}</a>
                             @include('builder._status', ['status' => $s->status])
                         </li>
                     @endforeach
@@ -138,17 +145,20 @@
 
 @push('scripts')
 <script>
-    // Drag & drop + file chips.
+    // Drag and drop, plus a tidy list of chosen files.
     const drop = document.getElementById('drop'), input = document.getElementById('files'), list = document.getElementById('file-list');
-    const icon = n => /\.(jpe?g|png|webp)$/i.test(n) ? '🖼️' : /\.pdf$/i.test(n) ? '📄' : /\.(xlsx|csv)$/i.test(n) ? '📊' : '📝';
+    const kind = n => /\.(jpe?g|png|webp)$/i.test(n) ? 'Image' : (n.split('.').pop() || '').toUpperCase();
     const render = () => { list.innerHTML = ''; [...input.files].forEach(f => {
         const li = document.createElement('li');
-        li.className = 'inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-700 shadow-sm ring-1 ring-slate-200';
-        li.textContent = `${icon(f.name)} ${f.name} · ${(f.size / 1024 / 1024).toFixed(1)} MB`; list.appendChild(li);
+        li.className = 'flex items-center justify-between rounded-md border border-line bg-paper px-3 py-2 text-xs';
+        li.innerHTML = '<span class="truncate font-medium"></span><span class="ml-3 shrink-0 text-muted"></span>';
+        li.children[0].textContent = f.name;
+        li.children[1].textContent = `${kind(f.name)} · ${(f.size / 1024 / 1024).toFixed(1)} MB`;
+        list.appendChild(li);
     }); };
     input.addEventListener('change', render);
-    ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('!border-violet-500', '!bg-violet-100', 'scale-[1.01]'); }));
-    ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('!border-violet-500', '!bg-violet-100', 'scale-[1.01]'); }));
+    ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('!border-ink', '!bg-ivory'); }));
+    ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('!border-ink', '!bg-ivory'); }));
     drop.addEventListener('drop', e => { input.files = e.dataTransfer.files; render(); });
 </script>
 @endpush
