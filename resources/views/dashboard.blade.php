@@ -68,7 +68,6 @@
                     <div class="mt-auto flex gap-2 pt-6">
                         <a href="{{ route('builder.show', $s) }}" class="btn-primary flex-1">Open</a>
                         @if ($s->content)
-                            <a href="{{ route('builder.studio', $s) }}" class="btn-secondary">Studio</a>
                             <a href="{{ route('builder.preview', $s) }}" target="_blank" class="btn-secondary">Preview</a>
                         @endif
                     </div>

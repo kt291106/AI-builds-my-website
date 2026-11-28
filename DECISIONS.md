@@ -53,7 +53,7 @@ Instagram, Facebook and LinkedIn return login walls to bots. I detect that (HTTP
 If the owner never gave their opening hours, the site says "Business hours not provided." It doesn't guess, and it doesn't silently hide the gap either, so visitors know to ask. The same applies to phone and address. Owners who'd rather hide empty fields can untick one box.
 
 ### 7. Show where each fact came from
-Every fact in the editor carries a badge: *Your input*, *Document*, *Photo*, *Your link*, *Web research* or *You confirmed*. The badges are worked out from the source ids the verifier already stores, so they cost no extra AI calls. They make the golden rule visible: the owner can see that nothing on the page came from nowhere.
+Every fact in the Studio carries a label: *Your input*, *Document*, *Photo*, *Your link*, *Web research* or *You confirmed*. The badges are worked out from the source ids the verifier already stores, so they cost no extra AI calls. They make the golden rule visible: the owner can see that nothing on the page came from nowhere.
 
 ### 8. Three templates chosen by business type
 A bakery and a law office shouldn't look the same. Code (not the AI) maps the business category to a template:
@@ -63,8 +63,8 @@ A bakery and a law office shouldn't look the same. Code (not the AI) maps the bu
 
 All three share one presenter class, so each template file is pure layout. The owner can switch template at any time.
 
-### 9. Live Studio: say a change, see it, undo it
-Owners don't think in form fields; they think "make it look more premium". In Live Studio they type that, and the AI returns a small list of edits:
+### 9. One Studio page: say a change, see it, undo it
+An earlier version had a separate form-based editor with a field for every piece of text. It was dropped: two ways of editing made the product feel complicated. Owners don't think in form fields; they think "make it look more premium". In the Studio they type that, and the AI returns a small list of edits:
 - `set` changes the text at a path
 - `theme` changes the template, palette or font
 - `hide` / `show` controls sections
@@ -78,6 +78,10 @@ The AI never edits the page directly. `ChangeRequestService` checks each operati
 
 Refused operations are shown to the owner with the reason. If the request needs a fact we don't have, the AI asks for it ("needs_info") instead of guessing. Every applied change is snapshotted first, so Undo is one click. Each request is stored in `change_requests`, which gives a history of every change.
 
+The Studio also holds the few direct controls an owner needs: regenerate a section or the whole site, add photos, publish.
+
+The generated site deliberately has **no "Website" button**: it *is* the business's website, so linking out to an older one would send visitors away. Social profiles are still linked.
+
 ### 10. A restrained, editorial interface
 A first version used gradients, glowing borders and emojis, and it looked generic, like many AI-made tools. The final design borrows from print instead:
 - an ivory page, near-black ink and one muted gold accent
@@ -90,7 +94,7 @@ Motion is kept deliberate: cards lift slightly and draw a gold line on hover, th
 - Blade with Tailwind's CDN build means no Node toolchain, which keeps setup to `composer install`.
 - Builds run synchronously with a loading overlay (about 20–60 s), so the demo needs no queue worker.
 - Gemini was chosen for the free tier, its built-in Google Search grounding (which covers "search the web" without a second API) and native image input (photos of menus and price lists).
-- The editor is reached through an unguessable `edit_token` URL instead of user accounts.
+- Each site is edited through an unguessable `edit_token` URL instead of user accounts.
 
 ## What I cut
 - **User accounts and auth:** replaced by edit-token links plus a session list of "your sites".

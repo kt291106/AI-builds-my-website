@@ -37,11 +37,9 @@
     </div>
 </dl>
 
-@if ($social->isNotEmpty() || $website)
+{{-- Social profiles only. No "Website" button: this page IS the business's website. --}}
+@if ($social->isNotEmpty())
     <div class="mt-8 flex flex-wrap gap-2">
-        @if ($website)
-            <a href="{{ $website }}" target="_blank" rel="noopener nofollow" class="rounded-full border px-4 py-1.5 text-sm font-medium {{ ($dark ?? false) ? 'border-white/40 text-white hover:bg-white/10' : 'border-p text-d hover:bg-white' }}">Website</a>
-        @endif
         @foreach ($social as $s)
             <a href="{{ $s['url'] }}" target="_blank" rel="noopener nofollow" class="rounded-full border px-4 py-1.5 text-sm font-medium {{ ($dark ?? false) ? 'border-white/40 text-white hover:bg-white/10' : 'border-p text-d hover:bg-white' }}">{{ $s['name'] }}</a>
         @endforeach

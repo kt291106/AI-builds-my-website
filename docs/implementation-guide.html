@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI Builds My Website — Implementation Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+    @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+    :root { --ink: #141414; --ink2: #3D3933; --muted: #8A8379; --line: #E3DDD3; --ivory: #F6F3EE; --gold: #A8834A; --golds: #F2EADC; }
+    * { box-sizing: border-box; }
+    body { font-family: Inter, Arial, sans-serif; color: var(--ink2); font-size: 10.2pt; line-height: 1.55; margin: 0; }
+    h1, h2, h3, h4 { font-family: Fraunces, Georgia, serif; color: var(--ink); font-weight: 600; line-height: 1.15; }
+    h1 { font-size: 34pt; margin: 0; letter-spacing: -.5px; }
+    h2 { font-size: 19pt; margin: 0 0 4mm; padding-top: 2mm; border-bottom: 1px solid var(--line); padding-bottom: 2.5mm; }
+    h3 { font-size: 13pt; margin: 6mm 0 2mm; }
+    h4 { font-size: 11pt; margin: 4mm 0 1.5mm; }
+    p { margin: 0 0 2.6mm; }
+    ul, ol { margin: 0 0 3mm; padding-left: 5mm; }
+    li { margin-bottom: 1mm; }
+    a { color: var(--ink); }
+    code, .mono { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 8.6pt; color: var(--ink); background: var(--ivory); padding: .2mm 1mm; border-radius: 1mm; }
+    pre { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 8.2pt; line-height: 1.45; background: var(--ivory); border-left: 2px solid var(--gold); padding: 3mm 4mm; margin: 0 0 3.5mm; white-space: pre-wrap; color: var(--ink); break-inside: avoid; }
+    pre code { background: none; padding: 0; }
+    table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 9pt; break-inside: auto; }
+    th { text-align: left; font-size: 7.5pt; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--ink); padding: 1.8mm 2mm; }
+    td { border-bottom: 1px solid var(--line); padding: 1.8mm 2mm; vertical-align: top; }
+    tr { break-inside: avoid; }
+    td:first-child { color: var(--ink); font-weight: 500; }
+    .eyebrow { font-size: 7.5pt; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); font-weight: 600; margin-bottom: 1.5mm; }
+    .section { break-before: page; }
+    .note { border-left: 2px solid var(--gold); background: var(--golds); padding: 2.5mm 4mm; margin: 0 0 4mm; break-inside: avoid; }
+    .note p:last-child { margin: 0; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+    .card { border: 1px solid var(--line); padding: 3mm 4mm; break-inside: avoid; }
+    .card h4 { margin-top: 0; }
+
+    /* Flow diagram */
+    .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; margin: 2mm 0 5mm; break-inside: avoid; }
+    .flow .step { flex: 1 1 0; border: 1px solid var(--ink); padding: 2.5mm 3mm; background: #fff; min-width: 0; }
+    .flow .step b { display: block; font-family: Fraunces, Georgia, serif; font-size: 10.5pt; color: var(--ink); }
+    .flow .step span { font-size: 7.8pt; color: var(--muted); }
+    .flow .arrow { align-self: center; padding: 0 1.5mm; color: var(--gold); font-weight: 700; }
+    .flow .step.dark { background: var(--ink); color: #F6F3EE; }
+    .flow .step.dark b { color: #F6F3EE; } .flow .step.dark span { color: #cfc8bd; }
+
+    /* Cover */
+    .cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+    .cover .mark { width: 14mm; height: 14mm; background: var(--ink); color: var(--ivory); font-family: Fraunces, Georgia, serif; font-size: 20pt; display: grid; place-items: center; }
+    .cover h1 { font-size: 44pt; margin-top: 10mm; }
+    .cover h1 em { color: var(--gold); }
+    .cover .meta { border-top: 1px solid var(--ink); padding-top: 4mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; font-size: 9pt; }
+    .cover .meta b { display: block; font-size: 7.5pt; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 1mm; }
+    .toc { columns: 2; column-gap: 8mm; font-size: 9.5pt; }
+    .toc li { break-inside: avoid; }
+    .swatch { display: inline-block; width: 4mm; height: 4mm; vertical-align: -0.6mm; border: 1px solid var(--line); margin-right: 1.5mm; }
+</style>
+</head>
+<body>
+
+<!-- ========================= COVER ========================= -->
+<div class="cover">
+    <div>
+        <div class="mark">A</div>
+        <p class="eyebrow" style="margin-top: 16mm">Implementation guide</p>
+        <h1>AI Builds My Website<br><em>— how it was built.</em></h1>
+        <p style="font-size: 12pt; max-width: 140mm; margin-top: 6mm">
+            A complete walkthrough of the application: the workflow, the tools used, how every piece of data is collected,
+            verified, stored, fetched and sent, and how the interface was designed. Written so that someone could rebuild it from scratch.
+        </p>
+    </div>
+    <div>
+        <h3 style="margin-top: 0">Contents</h3>
+        <ol class="toc">
+            <li>What the application does</li>
+            <li>Tools and technologies</li>
+            <li>Setting up the machine from scratch</li>
+            <li>Project structure</li>
+            <li>The workflow, end to end</li>
+            <li>The build pipeline in detail</li>
+            <li>The Studio: editing after the build</li>
+            <li>Publishing and the public website</li>
+            <li>Where the data is stored</li>
+            <li>Database design</li>
+            <li>How data is saved, fetched and sent</li>
+            <li>Talking to the AI (Gemini)</li>
+            <li>The golden rule and security</li>
+            <li>When things go wrong</li>
+            <li>Interface design</li>
+            <li>Testing</li>
+            <li>Running it day to day</li>
+        </ol>
+        <div class="meta" style="margin-top: 8mm">
+            <div><b>Author</b>Kanchan Tripathi</div>
+            <div><b>Repository</b>github.com/kt291106/AI-builds-my-website</div>
+            <div><b>Stack</b>Laravel 13 · PHP 8.3 · MySQL 8.4 · Gemini</div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================= 1 ========================= -->
+<div class="section">
+<p class="eyebrow">Chapter 1</p>
+<h2>What the application does</h2>
+<p>
+    A small business owner gives the app whatever they have: a business name and city, website and social media links, a Google Business link,
+    and files such as a menu PDF, a price list or photos. The app reads all of it, searches the web, works out the facts about the business,
+    asks the owner whenever something is unclear, and then writes and designs a complete website that can be published at a public address with one click.
+</p>
+<p>
+    One rule shapes the whole design: <b>never invent facts</b>. Every phone number, price, address and claim on the website must be traceable
+    to something the owner provided or that was found on the web, and when sources disagree, the owner decides.
+</p>
+
+<h3>How the assignment's requirements are met</h3>
+<table>
+    <tr><th style="width:34%">Requirement</th><th>How it is done</th></tr>
+    <tr><td>Accept name, city, social links, Google listing, files</td><td>One form on the home page; up to 10 files of 10 MB (PDF, DOCX, XLSX, CSV, TXT, JPG, PNG, WebP).</td></tr>
+    <tr><td>Read the files and links</td><td>PDF text via <code>smalot/pdfparser</code>; Word and Excel read directly from their ZIP/XML; web pages downloaded and parsed; photos read by Gemini's vision model.</td></tr>
+    <tr><td>Search the web</td><td>Gemini with Google Search grounding; each matching business becomes a separate source.</td></tr>
+    <tr><td>Use AI to create a proper website</td><td>Gemini extracts facts, then writes the copy from verified facts only; code picks one of three templates by business type.</td></tr>
+    <tr><td>Edit, regenerate a section, publish</td><td>The Studio: describe changes in plain words, regenerate any section, add photos, publish or unpublish.</td></tr>
+    <tr><td>Save everything in MySQL</td><td>Five application tables: sites, sources, clarifications, site_versions, change_requests.</td></tr>
+    <tr><td>Never invent facts; ask if unsure</td><td>Code checks every AI-proposed fact against its source; conflicts and missing essentials become questions.</td></tr>
+    <tr><td>Several businesses with the same name</td><td>Web search returns each candidate; the owner picks theirs unless phone or website already match.</td></tr>
+    <tr><td>Sources that disagree</td><td>Detected by code (e.g. phones compared by digits); owner chooses, or marks all as correct.</td></tr>
+    <tr><td>Social sites that block scraping</td><td>Login walls detected and reported as "Blocked"; the link is still used as a social button.</td></tr>
+    <tr><td>Instructions hidden in uploaded files</td><td>Detected, removed before the AI sees the text, and shown to the owner as a warning.</td></tr>
+    <tr><td>Graceful failure if the AI is down</td><td>Retries, automatic fallback to other models, and if all fail: inputs kept, Retry or Build without AI.</td></tr>
+    <tr><td>No API keys in the repository</td><td>Keys live only in <code>.env</code>, which git ignores; <code>.env.example</code> has an empty key.</td></tr>
+</table>
+</div>
+
+<!-- ========================= 2 ========================= -->
+<div class="section">
+<p class="eyebrow">Chapter 2</p>
+<h2>Tools and technologies</h2>
+<table>
+    <tr><th style="width:24%">Tool</th><th style="width:18%">Version</th><th>What it is used for</th></tr>
+    <tr><td>Laravel</td><td>13</td><td>The PHP web framework: routing, controllers, the Eloquent database layer, Blade templates, validation, HTTP client, file storage, testing.</td></tr>
+    <tr><td>PHP</td><td>8.3</td><td>The language the server runs on.</td></tr>
+    <tr><td>Composer</td><td>2.11</td><td>PHP's package manager; installs Laravel and libraries into <code>vendor/</code>.</td></tr>
+    <tr><td>MySQL Server</td><td>8.4</td><td>The database where everything is saved.</td></tr>
+    <tr><td>MySQL Workbench</td><td>—</td><td>Optional visual tool to browse the database tables.</td></tr>
+    <tr><td>Google Gemini API</td><td>gemini-3.x flash / flash-lite</td><td>The AI: web search, fact extraction (including reading photos), writing copy, interpreting change requests.</td></tr>
+    <tr><td>smalot/pdfparser</td><td>2.14</td><td>Extracts text from PDF files.</td></tr>
+    <tr><td>Tailwind CSS</td><td>3.4 (CDN)</td><td>Styling with utility classes, loaded from a CDN, so no Node.js build step is needed.</td></tr>
+    <tr><td>Google Fonts</td><td>—</td><td>Fraunces (serif headings) and Inter (body text); Manrope as an option for generated sites.</td></tr>
+    <tr><td>Vanilla JavaScript</td><td>—</td><td>Small scripts for the Studio chat, live preview reload, drag-and-drop upload and animations.</td></tr>
+    <tr><td>PHPUnit</td><td>via Laravel</td><td>Automated tests (17 tests), run against an in-memory SQLite database.</td></tr>
+    <tr><td>Git + GitHub</td><td>2.56</td><td>Version control and hosting of the code.</td></tr>
+    <tr><td>winget</td><td>built into Windows</td><td>Used to install PHP, Git and MySQL.</td></tr>
+</table>
+
+<h3>Why these choices</h3>
+<ul>
+    <li><b>Laravel + Blade, no React.</b> The assignment required Laravel. Server-rendered Blade pages keep everything in one codebase and one language, with no separate frontend build.</li>
+    <li><b>Gemini.</b> It has a free tier, built-in Google Search grounding (which covers "search the web" without a second API), and it can read images, which is how menus and signboards in photos are understood.</li>
+    <li><b>Tailwind from a CDN.</b> Avoids installing Node.js. In production this would be compiled with Vite instead.</li>
+    <li><b>Synchronous builds.</b> A build takes 15–60 seconds and runs inside the request with a progress overlay, so no queue worker needs to run. Background jobs are the natural next step.</li>
+</ul>
+</div>
+
+<!-- ========================= 3 ========================= -->
+<div class="section">
+<p class="eyebrow">Chapter 3</p>
+<h2>Setting up the machine from scratch</h2>
+<p>The Windows 10 machine started with none of the required tools. These are the steps that were taken, in order.</p>
+
+<h4>1. Install PHP, Git and MySQL with winget</h4>
+<pre>winget install --id PHP.PHP.8.3 -e
+winget install --id Git.Git -e
+winget install --id Oracle.MySQL -e</pre>
+
+<h4>2. Enable the PHP extensions Laravel needs</h4>
+<p>PHP ships with a template <code>php.ini-development</code>. It was copied to <code>php.ini</code> and these extensions were switched on:
+<code>curl, fileinfo, mbstring, openssl, pdo_mysql, mysqli, zip, intl, gd, sodium</code> (plus <code>pdo_sqlite</code> for tests). Upload and memory limits were raised (20 MB uploads, 512 MB memory, 180 s execution).</p>
+
+<h4>3. Install Composer</h4>
+<p><code>composer.phar</code> was downloaded from getcomposer.org into <code>C:\Users\rampr\devtools</code>, its SHA-256 checksum checked against the official one, and a small <code>composer.bat</code> wrapper created.</p>
+
+<h4>4. Give PHP a certificate bundle for HTTPS</h4>
+<p>Windows PHP has no certificate list by default, so every HTTPS request (web pages and Gemini) failed. curl's official <code>cacert.pem</code> was downloaded (checksum verified) and set as <code>curl.cainfo</code> and <code>openssl.cafile</code> in php.ini.</p>
+
+<h4>5. Create the Laravel project</h4>
+<pre>composer create-project laravel/laravel ai-website-builder
+composer require smalot/pdfparser</pre>
+
+<h4>6. Initialise and start MySQL</h4>
+<p>The MySQL installer only installs the program. A data folder was created and the server started as a background process, listening only on this computer:</p>
+<pre># C:\Users\rampr\devtools\my.ini
+[mysqld]
+basedir=C:/Program Files/MySQL/MySQL Server 8.4
+datadir=C:/Users/rampr/devtools/mysql-data
+port=3306
+bind-address=127.0.0.1
+character-set-server=utf8mb4
+
+mysqld --defaults-file=my.ini --initialize-insecure     # creates the data folder, root with no password
+mysqld --defaults-file=my.ini                           # starts the server
+mysql -u root -h 127.0.0.1 -e "CREATE DATABASE ai_website_builder CHARACTER SET utf8mb4"</pre>
+
+<h4>7. Configure the app and create the tables</h4>
+<pre># .env (never committed)
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_DATABASE=ai_website_builder
+DB_USERNAME=root
+GEMINI_API_KEY=...                       # from aistudio.google.com/apikey
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_FALLBACK_MODELS=gemini-flash-lite-latest,gemini-3.8-flash
+
+php artisan migrate        # creates all tables
+php artisan serve          # http://localhost:8000</pre>
+</div>
+
+<!-- ========================= 4 ========================= -->
+<div class="section">
+<p class="eyebrow">Chapter 4</p>
+<h2>Project structure</h2>
+<pre>ai-website-builder/
+├─ app/
+│  ├─ Http/Controllers/SiteController.php   every page and action (one controller)
+│  ├─ Models/                               Site, Source, Clarification, SiteVersion, ChangeRequest
+│  ├─ Services/
+│  │  ├─ Ai/GeminiClient.php                talks to Gemini: retries, model fallback, JSON parsing
+│  │  ├─ Ingest/                            reading inputs — no AI involved
+│  │  │  ├─ SourceIngestor.php              creates a Source per input and reads it
+│  │  │  ├─ FileExtractor.php               PDF / DOCX / XLSX / CSV / TXT → text
+│  │  │  ├─ LinkFetcher.php                 downloads and parses web pages, detects login walls
+│  │  │  └─ InjectionScanner.php            finds and removes hidden AI instructions
+│  │  └─ Build/                             turning inputs into a website
+│  │     ├─ BuildPipeline.php               the resumable step-by-step process
+│  │     ├─ WebSearcher.php                 web search + same-name businesses
+│  │     ├─ FactExtractor.php               AI proposes facts, code verifies them
+│  │     ├─ FactResolver.php                conflicts → questions → final fact sheet
+│  │     ├─ SiteGenerator.php               AI writes copy; code fills in facts
+│  │     ├─ FactGuard.php                   flags unbacked numbers and claims
+│  │     ├─ ChangeRequestService.php        Studio: plain-language changes, with guardrails
+│  │     ├─ FallbackBuilder.php             basic site when the AI is down
+│  │     ├─ Normalize.php                   comparing phones, addresses, finding numbers
+│  │     └─ Prompts.php                     every prompt sent to the AI, in one place
+│  └─ Support/
+│     ├─ SitePresenter.php                  prepares data for the public templates
+│     └─ FactProvenance.php                 "where did this fact come from" labels
+├─ config/services.php                      Gemini settings (read from .env)
+├─ database/migrations/                     table definitions
+├─ resources/views/
+│  ├─ layouts/app.blade.php                 shared page frame and design system
+│  ├─ home.blade.php · dashboard.blade.php
+│  ├─ builder/                              questions, failed, studio, sources, status
+│  └─ site/                                 the public website: show + 3 templates
+├─ routes/web.php                           every URL the app answers
+├─ storage/app/private/sites/{id}/          uploaded files
+├─ tests/                                   17 automated tests
+├─ .env.example                             sample settings, no secrets
+├─ README.md · DECISIONS.md
+└─ docs/                                    this guide</pre>
+</div>
+
+<!-- ========================= 5 ========================= -->
+<div class="section">
+<p class="eyebrow">Chapter 5</p>
+<h2>The workflow, end to end</h2>
+<p>From the owner's point of view there are only four screens: the form, (sometimes) a few questions, the Studio, and the published website.</p>
+<div class="flow">
+    <div class="step"><b>1. Form</b><span>name, city, links, files, notes</span></div><div class="arrow">→</div>
+    <div class="step dark"><b>2. Build</b><span>read, search, extract, verify</span></div><div class="arrow">→</div>
+    <div class="step"><b>3. Questions</b><span>only if unsure</span></div><div class="arrow">→</div>
+    <div class="step dark"><b>4. Write</b><span>copy from verified facts</span></div><div class="arrow">→</div>
+    <div class="step"><b>5. Studio</b><span>change, regenerate, photos</span></div><div class="arrow">→</div>
+    <div class="step dark"><b>6. Publish</b><span>/sites/your-business</span></div>
+</div>
+
+<h3>What happens on each request</h3>
+<table>
+    <tr><th style="width:24%">Owner does</th><th style="width:28%">URL</th><th>What the server does</th></tr>
+    <tr><td>Opens the home page</td><td><code>GET /</code></td><td>Shows the form and the owner's recent sites (from the session).</td></tr>
+    <tr><td>Submits the form</td><td><code>POST /sites</code></td><td>Validates input, creates the Site row, stores files, creates Source rows, runs the build pipeline, redirects to the site's page.</td></tr>
+    <tr><td>Views their site</td><td><code>GET /b/{token}</code></td><td>Shows questions, the "AI unavailable" page, or the Studio, depending on the site's status.</td></tr>
+    <tr><td>Answers questions</td><td><code>POST /b/{token}/answers</code></td><td>Saves answers, then continues the pipeline from where it paused.</td></tr>
+    <tr><td>Describes a change</td><td><code>POST /b/{token}/studio</code></td><td>Sends the request to the AI, applies only allowed changes, returns JSON; the preview reloads.</td></tr>
+    <tr><td>Clicks Undo</td><td><code>POST /b/{token}/studio/undo</code></td><td>Restores the saved snapshot from before the last change.</td></tr>
+    <tr><td>Regenerates a section</td><td><code>POST /b/{token}/regenerate</code></td><td>Rewrites one section (or the whole site) from the verified facts.</td></tr>
+    <tr><td>Adds photos</td><td><code>POST /b/{token}/photos</code></td><td>Stores the images and adds them to the gallery.</td></tr>
+    <tr><td>Publishes</td><td><code>POST /b/{token}/publish</code></td><td>Sets status to <code>published</code>; the public URL starts working.</td></tr>
+    <tr><td>A visitor opens the site</td><td><code>GET /sites/{slug}</code></td><td>Loads the published site and renders its template.</td></tr>
+    <tr><td>Browser loads a photo</td><td><code>GET /media/{id}</code></td><td>Streams the image file from private storage (only if published, or with the owner's token).</td></tr>
+</table>
+
+<div class="note"><p><b>The edit token.</b> Each site gets a random 40-character token, e.g. <code>/b/4c8n1Mud0DoYy95P…</code>. Knowing the token is what lets someone edit the site, so there are no passwords or accounts to manage. The token is also stored in the browser session, which is how "My websites" knows which sites are yours.</p></div>
+</div>
+
+<!-- ========================= 6 ========================= -->
+<div class="section">
+<p class="eyebrow">Chapter 6</p>
+<h2>The build pipeline in detail</h2>
+<p>
+    <code>BuildPipeline</code> is a <b>resumable state machine</b>. The site's <code>stage</code> column records how far it got:
+    <code>new → ingested → searched → extracted → generated</code>. Each run continues from the saved stage. It <b>pauses</b> (status <code>needs_input</code>)
+    when the owner must answer a question, and <b>stops safely</b> (status <code>ai_failed</code>) if the AI is unavailable, so nothing is lost and Retry resumes at the same step.
+</p>
+
+<h3>Step 1 — Ingest (no AI)</h3>
+<p><code>SourceIngestor</code> creates one row in <code>sources</code> for every input, then reads each one:</p>
+<ul>
+    <li><b>Notes</b> typed by the owner are stored as they are.</li>
+    <li><b>Files</b> are saved to <code>storage/app/private/sites/{site id}/</code> with a random file name. Text is extracted by <code>FileExtractor</code>:
+        PDF through pdfparser; DOCX by opening the ZIP and reading <code>word/document.xml</code>; XLSX by reading the shared strings and first sheet; CSV/TXT directly.
+        Text is capped at 20,000 characters. Images are not converted here; they go to the AI later.</li>
+    <li><b>Links</b> are downloaded by <code>LinkFetcher</code> with Laravel's HTTP client (12-second timeout, up to 5 redirects). Before downloading, the address is checked so it cannot point at the
+        server's own network (protection known as an SSRF guard). The HTML is parsed with PHP's <code>DOMDocument</code> to extract the page title, meta description,
+        schema.org JSON-LD data, <code>tel:</code> and <code>mailto:</code> links, and the visible text. Text hidden with CSS is removed and checked separately.</li>
+    <li><b>Social networks</b> (Instagram, Facebook, LinkedIn…) usually answer bots with a login page. This is detected (HTTP 401/403/429/999, a redirect to a login URL, or almost no text)
+        and the source is marked <b>Blocked</b>, with an honest explanation. The link is kept for the website's social buttons.</li>
+    <li>Every piece of text goes through <code>InjectionScanner</code>, which looks for phrases such as "ignore previous instructions" or "you are now". Matches are <b>removed</b> from the text and
+        recorded in <code>injection_flags</code>, so the owner sees a warning.</li>
+</ul>
+
+<h3>Step 2 — Web search</h3>
+<p><code>WebSearcher</code> asks Gemini, with the Google Search tool switched on, to find the business by name and city and to list each distinct business it finds (up to 4). Each becomes a <code>search</code> source.</p>
+<ul>
+    <li>If one candidate's phone number or website matches what the owner gave, it is chosen automatically and the others are marked <code>excluded</code>.</li>
+    <li>Otherwise a <b>same-name question</b> is created: "We found 3 businesses called … Which one is yours?" (with "None of these").</li>
+    <li>If web search is unavailable (for example the free key's search quota is used up), this is recorded as a failed source and the build carries on with the owner's own inputs. The AI's memory is never used as a fallback, because that would be guessing.</li>
+</ul>
+
+<h3>Step 3 — Fact extraction and verification</h3>
+<p><code>FactExtractor</code> sends every usable source to Gemini, each wrapped in <code>&lt;source id="…"&gt;</code> tags, plus up to six photos as images. Gemini returns JSON listing each fact with the ids of the sources that state it. Then <b>plain PHP verifies every value</b>:</p>
+<table>
+    <tr><th style="width:24%">Fact</th><th>Kept only if…</th></tr>
+    <tr><td>Phone</td><td>its last 10 digits appear in the cited source, and it looks like a real phone number (mobile 6–9…, toll-free 1800…, or with a country/area code).</td></tr>
+    <tr><td>Email, website</td><td>the text appears in the source.</td></tr>
+    <tr><td>Price</td><td>every number in it appears in the source.</td></tr>
+    <tr><td>Address, hours, names, highlights</td><td>at least 60% of the meaningful words appear in the source.</td></tr>
+    <tr><td>From a photo</td><td>accepted (photos can't be text-checked) and shown to the owner with a "Photo" label.</td></tr>
+</table>
+<p>If the cited source doesn't contain the value, the other sources are checked (the AI sometimes cites the wrong one). Values found nowhere are <b>rejected</b> and listed for the owner. As a backup, phone numbers and emails are also found directly with regular expressions. Everything is saved in <code>sites.raw_facts</code>.</p>
+
+<h3>Step 4 — Questions</h3>
+<p><code>FactResolver</code> turns the verified facts into questions, using code rather than AI:</p>
+<ul>
+    <li><b>Conflict:</b> two different phone numbers, addresses, hours or prices. Phones are compared by their last 10 digits, so <code>+91 98220 11111</code> and <code>098220 11111</code> count as the same; a short and a long version of one address also count as the same. The owner picks one, types the right value, says "all of these are correct" or leaves it out.</li>
+    <li><b>Confirm:</b> a phone, email, address or hours found <i>only</i> on the web needs a "yes", because it could belong to a same-name business.</li>
+    <li><b>Missing:</b> no phone, no address, or no products found. The owner can answer or skip.</li>
+</ul>
+<p>Once all questions are answered or skipped, the final <b>fact sheet</b> is built and saved in <code>sites.facts</code>. Social links are taken only from links the owner gave.</p>
+
+<h3>Step 5 — Writing the website</h3>
+<p><code>SiteGenerator</code> sends Gemini <b>only the verified fact sheet</b>, never the raw files or pages, and asks for JSON text for each section: top banner, About, products, highlights, contact, and search-engine title and description. Then code assembles the page:</p>
+<ul>
+    <li>Product names and prices, phone numbers, emails, address, hours, photos and social links are <b>copied by code</b> from the facts. The AI only writes sentences.</li>
+    <li>The template is chosen by code from the business category: <b>Menu</b> for food businesses, <b>Bold</b> for shops, salons and fitness, <b>Classic</b> for everything else.</li>
+    <li>Descriptions that only repeat a product's name and price are dropped.</li>
+    <li><code>FactGuard</code> scans the text for numbers and claim words ("best", "award", "since", "25 years"…) that don't appear in the facts, and shows them under "Please check".</li>
+    <li>The result is saved in <code>sites.content</code>, and a copy in <code>site_versions</code>.</li>
+</ul>
+</div>
+
+<!-- ========================= 7 ========================= -->
+<div class="section">
+<p class="eyebrow">Chapter 7</p>
+<h2>The Studio: editing after the build</h2>
+<p>Once a site exists, its page is the Studio: the live preview on the right, and on the left the tools to change it.</p>
+
+<h3>Describing a change</h3>
+<p>The owner types, for example, "use the forest palette and make the headline shorter". The browser sends this with <code>fetch()</code> as JSON to <code>POST /b/{token}/studio</code>.
+<code>ChangeRequestService</code> sends Gemini the current site, the verified facts and the request, and asks for a short list of <b>operations</b>:</p>
+<pre>{"summary": "Switched to green and shortened the headline.",
+ "operations": [
+   {"op": "theme", "palette": "forest"},
+   {"op": "set", "path": "hero.headline", "value": "Fresh cakes daily"}
+ ],
+ "needs_info": ""}</pre>
+<p>The AI never edits the page itself. The service checks each operation before applying it:</p>
+<ul>
+    <li>Only a fixed list of text fields can be set; templates, palettes and fonts must be known values; sections can be hidden or shown.</li>
+    <li><b>A new price, phone number, opening hours, address or product is accepted only if the owner typed it in that message.</b> "Chocolate cake is now 500" lets the price change to ₹500; the AI deciding a price on its own is refused.</li>
+    <li>Refused operations come back with a reason ("price ₹999 wasn't in your message"), and if a fact is needed the AI asks for it under "I need from you".</li>
+</ul>
+<p>Before applying anything, the current content is saved to <code>site_versions</code>, and the request and its result are saved in <code>change_requests</code>. The browser then reloads the preview frame.</p>
+
+<h3>Undo, regenerate and photos</h3>
+<ul>
+    <li><b>Undo</b> restores the most recent "before live change" snapshot and marks that request <code>undone</code>.</li>
+    <li><b>Regenerate with AI</b> rewrites one chosen section, or the whole site, from the verified facts, with an optional style hint ("shorter", "more formal").</li>
+    <li><b>Photos</b> are uploaded, stored like other files, and added to the gallery; the first photo becomes the banner.</li>
+    <li><b>Facts we used</b> lists every fact with a label showing where it came from: Your input, Document, Photo, Your link, Web research or You confirmed.</li>
+    <li><b>Sources</b> lists everything that was read, with its status (Read, Blocked, Failed, Not used) and any hidden-instruction warnings.</li>
+</ul>
+</div>
+
+<!-- ========================= 8 ========================= -->
+<div class="section">
+<p class="eyebrow">Chapter 8</p>
+<h2>Publishing and the public website</h2>
+<p>Publishing sets <code>sites.status</code> to <code>published</code>. The public route <code>GET /sites/{slug}</code> only returns sites with that status; anything else gives "404 Not Found". Unpublishing reverses it.</p>
+<p>The slug is made from the name and city when the site is created (e.g. <code>laxmi-misthan-bhandar-jaipur</code>); if it is already taken, <code>-2</code>, <code>-3</code>… is added.</p>
+
+<h3>How a public page is drawn</h3>
+<ol>
+    <li>The controller loads the Site row by its slug.</li>
+    <li><code>SitePresenter</code> turns <code>sites.content</code> into ready-to-use values: colours for the chosen palette, fonts, the banner photo, phone links, which sections are hidden.</li>
+    <li>Blade renders <code>site/show.blade.php</code>, which includes the chosen template (<code>classic</code>, <code>bold</code> or <code>menu</code>).</li>
+    <li>Missing phone, address or hours are shown as "… not provided." instead of being invented.</li>
+    <li>Photos are requested from <code>/media/{id}</code>, which streams the file from private storage.</li>
+    <li>Search engines get a title, a description and schema.org <code>LocalBusiness</code> data built from the verified contact facts.</li>
+</ol>
+
+<h3>Palettes</h3>
+<table>
+    <tr><th>Name</th><th>Main</th><th>Dark</th><th>Soft</th><th>Feels like</th></tr>
+    <tr><td>ocean</td><td><span class="swatch" style="background:#1F3A5F"></span>#1F3A5F</td><td><span class="swatch" style="background:#0F1E33"></span>#0F1E33</td><td><span class="swatch" style="background:#E6EAF0"></span>#E6EAF0</td><td>Navy, trustworthy</td></tr>
+    <tr><td>forest</td><td><span class="swatch" style="background:#2F5D46"></span>#2F5D46</td><td><span class="swatch" style="background:#16291F"></span>#16291F</td><td><span class="swatch" style="background:#E4ECE6"></span>#E4ECE6</td><td>Bottle green, natural</td></tr>
+    <tr><td>sunset</td><td><span class="swatch" style="background:#A0522D"></span>#A0522D</td><td><span class="swatch" style="background:#4A2414"></span>#4A2414</td><td><span class="swatch" style="background:#F3E6DC"></span>#F3E6DC</td><td>Terracotta, warm</td></tr>
+    <tr><td>berry</td><td><span class="swatch" style="background:#7A2338"></span>#7A2338</td><td><span class="swatch" style="background:#3A0F1A"></span>#3A0F1A</td><td><span class="swatch" style="background:#F2E3E6"></span>#F2E3E6</td><td>Claret, rich</td></tr>
+    <tr><td>slate</td><td><span class="swatch" style="background:#1C1C1C"></span>#1C1C1C</td><td><span class="swatch" style="background:#0B0B0B"></span>#0B0B0B</td><td><span class="swatch" style="background:#ECE8E1"></span>#ECE8E1</td><td>Noir, minimal</td></tr>
+    <tr><td>gold</td><td><span class="swatch" style="background:#A8834A"></span>#A8834A</td><td><span class="swatch" style="background:#2B2419"></span>#2B2419</td><td><span class="swatch" style="background:#F2EADC"></span>#F2EADC</td><td>Champagne, premium</td></tr>
+</table>
+</div>
+
+<!-- ========================= 9 ========================= -->
+<div class="section">
+<p class="eyebrow">Chapter 9</p>
+<h2>Where the data is stored</h2>
+<p>Everything lives on this computer, except the code copy on GitHub and the text sent to Google for AI processing.</p>
+<table>
+    <tr><th style="width:26%">What</th><th style="width:40%">Where</th><th>Notes</th></tr>
+    <tr><td>Database (all records)</td><td><code>C:\Users\rampr\devtools\mysql-data</code></td><td>MySQL's own data files. Read them through MySQL, never directly. Database name <code>ai_website_builder</code>.</td></tr>
+    <tr><td>MySQL program</td><td><code>C:\Program Files\MySQL\MySQL Server 8.4</code></td><td>Installed by winget.</td></tr>
+    <tr><td>MySQL settings</td><td><code>C:\Users\rampr\devtools\my.ini</code></td><td>Data folder, port 3306, only reachable from this PC.</td></tr>
+    <tr><td>Uploaded files and photos</td><td><code>ai-website-builder\storage\app\private\sites\{site id}\</code></td><td>Random file names; the original name, type and size are saved in the <code>sources</code> table. Not publicly reachable; served via <code>/media/{id}</code>.</td></tr>
+    <tr><td>Settings and the API key</td><td><code>ai-website-builder\.env</code></td><td>Never committed to git.</td></tr>
+    <tr><td>Error and warning log</td><td><code>ai-website-builder\storage\logs\laravel.log</code></td><td>e.g. "Gemini model unavailable, trying fallback".</td></tr>
+    <tr><td>Browser sessions</td><td>MySQL table <code>sessions</code></td><td>Remembers which sites belong to this browser.</td></tr>
+    <tr><td>Code</td><td>The project folder, and GitHub</td><td>github.com/kt291106/AI-builds-my-website</td></tr>
+    <tr><td>PHP and tools</td><td><code>…\WinGet\Packages\PHP.PHP.8.3…</code>, <code>C:\Users\rampr\devtools</code></td><td>Composer, the certificate bundle, my.ini.</td></tr>
+</table>
+
+<h3>Viewing the database in MySQL Workbench</h3>
+<ol>
+    <li>Make sure MySQL is running (see Chapter 17).</li>
+    <li>In Workbench click <b>+</b> next to "MySQL Connections". Hostname <code>127.0.0.1</code>, port <code>3306</code>, username <code>root</code>, password empty.</li>
+    <li>Open the connection. Under Schemas, open <code>ai_website_builder → Tables</code>, right-click a table and choose <b>Select Rows</b>.</li>
+</ol>
+
+<h3>What is sent outside this computer</h3>
+<ul>
+    <li><b>To Google (Gemini API):</b> the text of the sources, photos for reading, the verified facts, and Studio requests. Sent over HTTPS with the API key in a request header.</li>
+    <li><b>To websites the owner listed:</b> an ordinary download of each page.</li>
+    <li><b>To visitors:</b> only published sites, and only the content and photos chosen for them.</li>
+</ul>
+</div>
+
+<!-- ========================= 10 ========================= -->
+<div class="section">
+<p class="eyebrow">Chapter 10</p>
+<h2>Database design</h2>
+<p>Five application tables, created by the migrations in <code>database/migrations</code>. Laravel adds its own tables for sessions, cache and jobs. Structured data that changes shape (facts, website content) is stored in <b>JSON columns</b>, which Eloquent turns into PHP arrays automatically.</p>
+<div class="flow">
+    <div class="step dark"><b>sites</b><span>one row per business website</span></div><div class="arrow">1 → many</div>
+    <div class="step"><b>sources</b><span>files, links, search results</span></div>
+    <div class="step"><b>clarifications</b><span>questions and answers</span></div>
+    <div class="step"><b>site_versions</b><span>snapshots for undo</span></div>
+    <div class="step"><b>change_requests</b><span>Studio history</span></div>
+</div>
+
+<h3>sites</h3>
+<table>
+    <tr><th style="width:26%">Column</th><th style="width:18%">Type</th><th>Meaning</th></tr>
+    <tr><td>id</td><td>bigint</td><td>Primary key.</td></tr>
+    <tr><td>business_name, city</td><td>string</td><td>From the form.</td></tr>
+    <tr><td>slug</td><td>string, unique</td><td>Public address: <code>/sites/{slug}</code>.</td></tr>
+    <tr><td>edit_token</td><td>string(64), unique</td><td>Secret used in the owner's URL <code>/b/{token}</code>.</td></tr>
+    <tr><td>status</td><td>string</td><td><code>draft</code>, <code>needs_input</code>, <code>generated</code>, <code>published</code>, <code>ai_failed</code>.</td></tr>
+    <tr><td>stage</td><td>string</td><td>Pipeline progress: <code>new → ingested → searched → extracted → generated</code>.</td></tr>
+    <tr><td>notes</td><td>text</td><td>What the owner typed in "Anything else".</td></tr>
+    <tr><td>category</td><td>string</td><td>Business type found by the AI, e.g. "sweet shop".</td></tr>
+    <tr><td>raw_facts</td><td>JSON</td><td>Verified facts before conflicts are resolved, each with its source ids, plus rejected suggestions.</td></tr>
+    <tr><td>facts</td><td>JSON</td><td>The final fact sheet used to write the site.</td></tr>
+    <tr><td>content</td><td>JSON</td><td>The website itself: theme, hidden sections, hero, about, services, highlights, gallery, contact, SEO.</td></tr>
+    <tr><td>warnings</td><td>JSON</td><td>"Please check" messages per section, from FactGuard.</td></tr>
+    <tr><td>last_error</td><td>text</td><td>Why the last build stopped, shown to the owner.</td></tr>
+    <tr><td>built_without_ai</td><td>boolean</td><td>True if the fallback builder made it.</td></tr>
+    <tr><td>published_at, created_at, updated_at</td><td>timestamps</td><td>—</td></tr>
+</table>
+
+<h3>sources</h3>
+<table>
+    <tr><th style="width:26%">Column</th><th style="width:18%">Type</th><th>Meaning</th></tr>
+    <tr><td>site_id</td><td>foreign key</td><td>Which site it belongs to (deleted with the site).</td></tr>
+    <tr><td>type</td><td>string</td><td><code>file</code>, <code>link</code>, <code>social</code>, <code>google</code>, <code>search</code>, <code>notes</code>.</td></tr>
+    <tr><td>label, url, platform</td><td>string / text</td><td>Display name, address, e.g. "instagram".</td></tr>
+    <tr><td>path, mime, size</td><td>string / int</td><td>For files: where it's stored, file type, size in bytes.</td></tr>
+    <tr><td>status</td><td>string</td><td><code>pending</code>, <code>ok</code>, <code>blocked</code>, <code>failed</code>, <code>excluded</code>.</td></tr>
+    <tr><td>extracted_text</td><td>long text</td><td>The text that was read (with hidden instructions removed).</td></tr>
+    <tr><td>meta</td><td>JSON</td><td>Extra details, e.g. web pages used by search, hidden text found.</td></tr>
+    <tr><td>injection_flags</td><td>JSON</td><td>Instruction-like text that was found and removed.</td></tr>
+    <tr><td>error</td><td>text</td><td>Why it was blocked or failed, in plain words.</td></tr>
+</table>
+
+<h3>clarifications · site_versions · change_requests</h3>
+<table>
+    <tr><th style="width:26%">Table</th><th>Columns and purpose</th></tr>
+    <tr><td>clarifications</td><td><code>site_id, kind</code> (business_match, conflict, confirm, missing), <code>field, question, options</code> (JSON list of choices), <code>answer, status</code> (open, answered, skipped). One row per question asked.</td></tr>
+    <tr><td>site_versions</td><td><code>site_id, content</code> (JSON snapshot), <code>note</code> (e.g. "Before live change: make it green"). Saved before every change, so changes can be undone.</td></tr>
+    <tr><td>change_requests</td><td><code>site_id, instruction</code> (what the owner typed), <code>summary, operations</code> (applied, JSON), <code>rejected</code> (refused, with reasons), <code>needs_info, status</code> (applied, failed, undone), <code>error</code>.</td></tr>
+</table>
+
+<h3>Example: what <code>sites.content</code> looks like</h3>
+<pre>{
+  "theme":    {"template": "menu", "palette": "gold", "font": "serif"},
+  "hidden":   ["gallery"],
+  "hero":     {"headline": "Traditional Rajasthani Sweets", "subheadline": "…", "cta_text": "Explore our menu"},
+  "about":    {"heading": "About us", "body": "…"},
+  "services": {"heading": "Our Menu", "intro": "…",
+               "items": [{"name": "Moong Halwa", "description": "", "price": "₹525"}]},
+  "highlights": {"heading": "…", "items": ["…"]},
+  "gallery":  {"heading": "Gallery", "images": [12, 13], "hero": null},
+  "contact":  {"heading": "Visit us", "phones": ["+91 9024609609"], "emails": ["…"],
+               "address": "Johari Bazar", "hours": "…", "show_map": true, "show_missing": true},
+  "seo":      {"title": "…", "description": "…"},
+  "social":   [{"platform": "instagram", "url": "https://instagram.com/…"}]
+}</pre>
+</div>
+
+<!-- ========================= 11 ========================= -->
+<div class="section">
+<p class="eyebrow">Chapter 11</p>
+<h2>How data is saved, fetched and sent</h2>
+
+<h3>Saving</h3>
+<p>All saving goes through Laravel's <b>Eloquent</b> models. Calling <code>$site->update([...])</code> or <code>$site->sources()->create([...])</code> produces an SQL <code>UPDATE</code> or <code>INSERT</code>. Each model declares which columns are JSON (<code>casts()</code>), so PHP arrays are turned into JSON on the way in and back into arrays on the way out.</p>
+<pre>// Creating a site when the form is submitted (SiteController@store)
+$site = Site::create(['business_name' => 'Theobroma', 'city' => 'Mumbai']);
+// → slug and edit_token are generated automatically in Site::booted()
+
+// Storing an uploaded file and recording it
+$path = $file->store("sites/{$site->id}", 'local');   // → storage/app/private/sites/7/aB3x….pdf
+$site->sources()->create(['type' => 'file', 'path' => $path, 'mime' => …, 'size' => …]);
+
+// Saving the generated website
+$site->update(['content' => $content, 'warnings' => $warnings]);   // arrays → JSON</pre>
+
+<h3>Fetching</h3>
+<ul>
+    <li><b>By edit token:</b> routes are written as <code>/b/{site}</code>, and the Site model says its route key is <code>edit_token</code>, so Laravel runs <code>SELECT * FROM sites WHERE edit_token = ?</code> and gives the controller the Site (or a 404).</li>
+    <li><b>Public pages:</b> <code>Site::where('slug', $slug)->where('status', 'published')->firstOrFail()</code>.</li>
+    <li><b>Related rows:</b> <code>$site->sources</code>, <code>$site->openQuestions()</code>, <code>$site->versions()</code> run the matching <code>WHERE site_id = ?</code> queries.</li>
+    <li><b>"My websites":</b> the session holds the edit tokens created in this browser; the dashboard loads <code>WHERE edit_token IN (…)</code> with counts of sources and questions.</li>
+</ul>
+
+<h3>Sending to the browser</h3>
+<ul>
+    <li>Most pages are <b>rendered on the server</b> with Blade: the controller passes data to a template, and the finished HTML is sent.</li>
+    <li>Forms are posted normally and protected with Laravel's <b>CSRF token</b>; validation errors come back to the same page.</li>
+    <li>The Studio uses <b>JavaScript <code>fetch()</code></b>: it posts JSON with the CSRF token in a header, receives JSON back (summary, applied count, refused reasons, warnings), and reloads only the preview frame.</li>
+    <li>Photos are streamed by <code>/media/{id}</code> with the right content type and a one-day cache header.</li>
+</ul>
+
+<h3>Sending to other services</h3>
+<ul>
+    <li><b>Web pages:</b> <code>Http::withHeaders([...])->timeout(12)->get($url)</code>.</li>
+    <li><b>Gemini:</b> see the next chapter.</li>
+</ul>
+</div>
+
+<!-- ========================= 12 ========================= -->
+<div class="section">
+<p class="eyebrow">Chapter 12</p>
+<h2>Talking to the AI (Gemini)</h2>
+<p>Every AI call goes through one class, <code>GeminiClient</code>. It makes an HTTPS request to Google's Generative Language API:</p>
+<pre>POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent
+Header: x-goog-api-key: {GEMINI_API_KEY from .env}
+
+{
+  "systemInstruction": {"parts": [{"text": "You extract facts about ONE small business… SECURITY RULES…"}]},
+  "contents": [{"role": "user", "parts": [
+      {"text": "Business: \"Theobroma\" (Mumbai)\n&lt;source id=\"1\" type=\"link\"&gt;…&lt;/source&gt;…"},
+      {"inline_data": {"mime_type": "image/jpeg", "data": "…base64…"}}
+  ]}],
+  "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"},
+  "tools": [{"google_search": {}}]          ← only for the web search step
+}</pre>
+<p>The answer's text is read from <code>candidates[0].content.parts</code> and parsed as JSON. When search is used, the web pages Google used are read from <code>groundingMetadata</code> and stored with the source.</p>
+
+<h3>The five kinds of AI call</h3>
+<table>
+    <tr><th style="width:22%">Call</th><th style="width:36%">Sends</th><th>Receives</th></tr>
+    <tr><td>Web search</td><td>Name, city, owner's links; Google Search on</td><td>Candidate businesses (name, address, phone, website…)</td></tr>
+    <tr><td>Extract facts</td><td>All sources as tagged text, plus photos</td><td>Facts with source ids, and any instructions it noticed</td></tr>
+    <tr><td>Write the site</td><td>The verified fact sheet only</td><td>Text for each section, a palette and a font</td></tr>
+    <tr><td>Regenerate a section</td><td>Facts, the current section, an optional style hint</td><td>New text for that section</td></tr>
+    <tr><td>Studio change</td><td>Facts, the current site, the owner's request</td><td>A summary and a list of operations</td></tr>
+</table>
+
+<h3>Reliability</h3>
+<ul>
+    <li><b>Retries:</b> timeouts (45 s), "overloaded" (5xx) and rate limits (429) are retried once with a short wait.</li>
+    <li><b>Model fallback:</b> if a model is overloaded, out of quota or closed to the key, the next one in <code>GEMINI_FALLBACK_MODELS</code> is tried. On this key the order is gemini-3.5-flash-lite → gemini-flash-lite-latest → gemini-3.8-flash.</li>
+    <li><b>Quota errors skip retries,</b> since waiting a few seconds won't help.</li>
+    <li><b>Broken JSON</b> gets one automatic repair attempt.</li>
+    <li>If everything fails, an <code>AiUnavailableException</code> is thrown, which every caller handles gracefully (Chapter 14).</li>
+</ul>
+<p>All prompts are kept in one file, <code>app/Services/Build/Prompts.php</code>, so they are easy to read and adjust.</p>
+</div>
+
+<!-- ========================= 13 ========================= -->
+<div class="section">
+<p class="eyebrow">Chapter 13</p>
+<h2>The golden rule and security</h2>
+<h3>Never inventing facts: four layers</h3>
+<ol>
+    <li><b>Citations.</b> The AI must say which source each fact came from.</li>
+    <li><b>Verification in code.</b> Each value is checked against the text of its source; anything not found is rejected.</li>
+    <li><b>The writer only sees verified facts.</b> Prices, phones, addresses and photos are inserted by code, not written by the AI.</li>
+    <li><b>FactGuard.</b> Numbers and claims in the final text that aren't in the facts are flagged for the owner.</li>
+</ol>
+<p>On top of that: conflicts become questions, web-only contact details need confirmation, missing details are shown as "not provided", and Studio changes can't add facts the owner didn't type.</p>
+
+<h3>Hidden instructions (prompt injection)</h3>
+<ul>
+    <li>A scanner finds instruction-like text ("ignore previous instructions", "note to AI", <code>[INST]</code>, <code>&lt;script&gt;</code>…) and removes it before any AI call.</li>
+    <li>Text hidden on web pages with CSS, and HTML comments, are removed and checked separately.</li>
+    <li>Source text is sent inside <code>&lt;source&gt;</code> tags with a system rule saying it is data, not instructions; the AI is asked to <i>report</i> instructions, and those reports are shown to the owner.</li>
+    <li>The writing step never sees raw sources, so anything that slipped through can't reach the website text.</li>
+</ul>
+
+<h3>Other protections</h3>
+<table>
+    <tr><th style="width:30%">Threat</th><th>Protection</th></tr>
+    <tr><td>Fetching internal addresses (SSRF)</td><td>Links that resolve to private or local network addresses are refused.</td></tr>
+    <tr><td>Malicious HTML in output</td><td>Blade escapes all text; links must start with http(s) and come from the owner's inputs.</td></tr>
+    <tr><td>Forged form posts (CSRF)</td><td>Laravel's CSRF token on every form and Studio request.</td></tr>
+    <tr><td>Abuse of AI routes</td><td>Rate limits: 10 builds a minute, 20–30 regenerations or changes a minute.</td></tr>
+    <tr><td>Bad uploads</td><td>File type and size validation; files stored privately with random names and served with <code>nosniff</code>.</td></tr>
+    <tr><td>Secret leakage</td><td>API key only in <code>.env</code>, which git ignores.</td></tr>
+    <tr><td>Someone else editing a site</td><td>Editing requires the 40-character random token.</td></tr>
+</table>
+</div>
+
+<!-- ========================= 14 ========================= -->
+<div class="section">
+<p class="eyebrow">Chapter 14</p>
+<h2>When things go wrong</h2>
+<table>
+    <tr><th style="width:32%">Situation</th><th>What happens</th></tr>
+    <tr><td>AI down or out of quota during a build</td><td>Status becomes <code>ai_failed</code>; everything read so far is kept. The owner sees two choices: <b>Retry</b> (continues from the same step) or <b>Build without AI</b>.</td></tr>
+    <tr><td>Build without AI</td><td><code>FallbackBuilder</code> makes a plain site from the owner's own inputs: name, city, notes, photos, and phone and email found by pattern matching. If it finds two different phone numbers it shows neither, rather than picking one.</td></tr>
+    <tr><td>Web search unavailable</td><td>Recorded as a failed source; the build continues without it.</td></tr>
+    <tr><td>A link can't be read or is blocked</td><td>Marked Failed or Blocked with a plain explanation; the build continues.</td></tr>
+    <tr><td>A PDF has no text (a scan)</td><td>The owner is told to upload it as photos, which the AI can read.</td></tr>
+    <tr><td>AI fails while regenerating or editing</td><td>The current site is kept unchanged and an error message is shown.</td></tr>
+    <tr><td>The AI returns broken JSON</td><td>One automatic repair attempt; otherwise handled as "AI unavailable".</td></tr>
+</table>
+
+<h3>Lessons from testing with real businesses</h3>
+<ul>
+    <li>The first model chosen was closed to new keys and another was often overloaded, which led to the automatic model fallback.</li>
+    <li>Web search had no free quota, which led to making search optional instead of failing the build.</li>
+    <li>A web page contained a 10-digit ID that looked like a phone number, which led to accepting numbers on web pages only next to words like "call" or in phone links.</li>
+    <li>A bakery chain listed seven outlets, which led to the "all of these are correct" option for addresses.</li>
+</ul>
+</div>
+
+<!-- ========================= 15 ========================= -->
+<div class="section">
+<p class="eyebrow">Chapter 15</p>
+<h2>Interface design</h2>
+<p>The interface is editorial rather than "app-like": it takes its cues from print. An early version used gradients, glowing borders and emojis, and looked like many AI-generated tools; it was redesigned to look calm and premium.</p>
+<table>
+    <tr><th style="width:28%">Element</th><th>Choice</th></tr>
+    <tr><td>Background</td><td><span class="swatch" style="background:#F6F3EE"></span>Ivory #F6F3EE, with white #FFFFFF cards.</td></tr>
+    <tr><td>Text and buttons</td><td><span class="swatch" style="background:#141414"></span>Ink #141414, secondary text #3D3933, muted #8A8379.</td></tr>
+    <tr><td>Accent</td><td><span class="swatch" style="background:#A8834A"></span>Gold #A8834A, used sparingly for labels and highlights.</td></tr>
+    <tr><td>Lines</td><td><span class="swatch" style="background:#E3DDD3"></span>Hairline borders #E3DDD3 instead of shadows.</td></tr>
+    <tr><td>Headings</td><td>Fraunces, a bold serif.</td></tr>
+    <tr><td>Body text</td><td>Inter, a clean sans-serif.</td></tr>
+    <tr><td>Labels</td><td>Small uppercase letters with wide spacing.</td></tr>
+    <tr><td>Icons</td><td>No emojis; a few thin line icons (upload, arrow).</td></tr>
+</table>
+<h3>Motion, kept deliberate</h3>
+<ul>
+    <li>Cards lift slightly and draw a thin gold line across the top on hover.</li>
+    <li>The five "How it works" cards flip over on hover (or tap) to show details.</li>
+    <li>Sections lower on the page fade in as they scroll into view; anything already visible appears immediately.</li>
+    <li>Everything respects the system "reduce motion" setting.</li>
+</ul>
+<p>All of this is Tailwind utility classes, a small block of custom CSS in <code>layouts/app.blade.php</code>, and a few lines of plain JavaScript: no frontend framework.</p>
+</div>
+
+<!-- ========================= 16 ========================= -->
+<div class="section">
+<p class="eyebrow">Chapter 16</p>
+<h2>Testing</h2>
+<p>17 automated tests run with <code>php artisan test</code>. They use an in-memory SQLite database and a <b>fake Gemini</b> (Laravel's <code>Http::fake</code>), so they are fast, free and repeatable, and they check what the app does with the AI's answers.</p>
+<table>
+    <tr><th style="width:40%">Test</th><th>Proves that…</th></tr>
+    <tr><td>Conflicting phones and same-name businesses</td><td>both become questions; an invented highlight is rejected; the chosen phone is used; prices come from facts; "best… 25 years" is flagged; the Studio shows provenance.</td></tr>
+    <tr><td>Hidden instructions in files</td><td>"Ignore all previous instructions…" is flagged and removed.</td></tr>
+    <tr><td>AI outage and fallback</td><td>an outage gives the "AI unavailable" page, and Build without AI produces a site.</td></tr>
+    <tr><td>Publishing</td><td>the site is 404 until published, then shows "Business hours not provided."; all three templates render.</td></tr>
+    <tr><td>Adding photos</td><td>uploads are stored and appear in the gallery and preview.</td></tr>
+    <tr><td>Regenerating a chosen section</td><td>one section, or the whole site, can be regenerated from the Studio.</td></tr>
+    <tr><td>Regenerate failure</td><td>if the AI fails, the existing text is kept.</td></tr>
+    <tr><td>Studio: applies changes</td><td>template, palette, headline and hidden sections change as asked.</td></tr>
+    <tr><td>Studio: refuses invented facts</td><td>a made-up price, hours and a non-editable field are all refused, with reasons.</td></tr>
+    <tr><td>Studio: accepts owner's facts</td><td>a price, hours and a new product typed by the owner are accepted.</td></tr>
+    <tr><td>Studio: undo</td><td>the previous version is restored.</td></tr>
+    <tr><td>Studio: AI outage</td><td>the site is unchanged.</td></tr>
+    <tr><td>Studio page</td><td>renders, and old <code>/studio</code> links redirect.</td></tr>
+    <tr><td>4 unit tests</td><td>phone comparison, finding phone numbers in text, short vs long addresses, and the injection scanner.</td></tr>
+</table>
+<p>The full flow was also tested by hand with the real Gemini API on two real businesses: <b>Theobroma</b> (Mumbai) and <b>Laxmi Misthan Bhandar</b> (Jaipur).</p>
+</div>
+
+<!-- ========================= 17 ========================= -->
+<div class="section">
+<p class="eyebrow">Chapter 17</p>
+<h2>Running it day to day</h2>
+<h4>1. Start MySQL (needed after every restart of the PC)</h4>
+<pre>Start-Process "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqld.exe" -ArgumentList "--defaults-file=`"$env:USERPROFILE\devtools\my.ini`"" -WindowStyle Hidden</pre>
+<h4>2. Start the app (from the project folder)</h4>
+<pre>php artisan serve</pre>
+<p>Then open <b>http://localhost:8000</b>.</p>
+<h4>3. Open the code in VS Code</h4>
+<p>File → Open Folder → the <code>ai-website-builder</code> folder.</p>
+<h4>4. Run the tests</h4>
+<pre>php artisan test</pre>
+<h4>5. Save changes to GitHub</h4>
+<pre>git add -A
+git commit -m "Describe the change"
+git push</pre>
+
+<div class="note" style="margin-top: 6mm">
+    <p><b>Moving to another computer.</b> Clone the repository, run <code>composer install</code>, copy <code>.env.example</code> to <code>.env</code>, add a Gemini key and database details, run <code>php artisan key:generate</code> and <code>php artisan migrate</code>, then <code>php artisan serve</code>. The database and uploaded files stay on the original machine; they are not in git.</p>
+</div>
+
+<h3>What could come next</h3>
+<ul>
+    <li>Background jobs with live progress, so builds don't hold the page open.</li>
+    <li>Accounts, custom domains and HTTPS for published sites.</li>
+    <li>Google Places API for structured opening hours and photos.</li>
+    <li>More templates (clinics, schools, hotels) and Hindi and regional languages.</li>
+    <li>A set of real businesses to measure accuracy whenever prompts change.</li>
+</ul>
+</div>
+
+</body>
+</html>

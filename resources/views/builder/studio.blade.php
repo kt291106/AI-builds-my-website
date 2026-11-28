@@ -1,8 +1,10 @@
 @extends('layouts.app')
-@section('title', 'Live Studio — '.$site->business_name)
+@section('title', $site->business_name.' — Studio')
 @section('main-width', 'max-w-[1600px]')
 
 @php
+    $published = $site->status === 'published';
+    $warnings = collect($site->warnings ?? [])->flatten()->unique()->values();
     $suggestions = [
         'Make the headline shorter',
         'Switch to the Bold template',
@@ -10,84 +12,201 @@
         'Make the About section warmer',
         'Hide the gallery',
         'Use an elegant serif font',
-        'Change the button text to "Order now"',
     ];
+    $sections = [
+        'all' => 'The whole website',
+        'hero' => 'Top banner',
+        'about' => 'About',
+        'services' => 'Products and services',
+        'highlights' => 'Highlights',
+        'contact' => 'Contact',
+        'seo' => 'Search engine listing',
+    ];
+    $badge = fn (array $entry) => collect($entry['kinds'])->map(fn ($k) =>
+        '<span class="badge '.\App\Support\FactProvenance::KINDS[$k][1].'" title="'.e(implode(', ', $entry['sources'])).'">'.e(\App\Support\FactProvenance::KINDS[$k][0]).'</span>')->implode(' ');
 @endphp
 
 @section('content')
+{{-- ===== Header ===== --}}
 <div class="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
     <div>
-        <a href="{{ route('builder.show', $site) }}" class="link text-xs font-semibold uppercase tracking-[0.14em] text-muted">Back to editor</a>
-        <h1 class="mt-2 font-display text-4xl font-semibold tracking-tight">Live Studio</h1>
-        <p class="mt-1 text-ink-2">{{ $site->business_name }} — describe a change in your own words, see it instantly, undo at any time.</p>
+        <p class="eyebrow">Your website</p>
+        <div class="mt-2 flex flex-wrap items-center gap-3">
+            <h1 class="font-display text-4xl font-semibold tracking-tight">{{ $site->business_name }}</h1>
+            @include('builder._status', ['status' => $site->status])
+        </div>
+        <p class="mt-2 text-sm text-ink-2">
+            {{ $published ? 'Live at' : 'Will be published at' }}
+            @if ($published)<a class="link font-medium text-ink" href="{{ $site->publicUrl() }}" target="_blank">{{ $site->publicUrl() }}</a>@else<span class="text-muted">{{ $site->publicUrl() }}</span>@endif
+        </p>
     </div>
     <div class="flex flex-wrap gap-2">
-        <a href="{{ route('builder.show', $site) }}" class="btn-secondary">Detailed editor</a>
-        @if ($site->status === 'published')
-            <a href="{{ $site->publicUrl() }}" target="_blank" class="btn-secondary">View live site</a>
+        <a href="{{ route('builder.preview', $site) }}" target="_blank" class="btn-secondary">Open preview</a>
+        @if ($published)
+            <form method="POST" action="{{ route('builder.unpublish', $site) }}">@csrf<button class="btn-danger">Unpublish</button></form>
         @else
-            <form method="POST" action="{{ route('builder.publish', $site) }}">@csrf<button class="btn-primary">Publish</button></form>
+            <form method="POST" action="{{ route('builder.publish', $site) }}"
+                  @if ($warnings->isNotEmpty()) onsubmit="return confirm('Some text may not be backed by your sources (see “Please check”). Publish anyway?')" @endif>
+                @csrf<button class="btn-primary">Publish</button>
+            </form>
         @endif
     </div>
 </div>
 
+@if ($site->built_without_ai)
+    <div class="mb-6 border-l-2 border-gold bg-paper px-4 py-3 text-sm text-ink-2">
+        This is a basic version built without AI. When the AI is available again, choose <b>The whole website</b> under “Regenerate with AI”.
+    </div>
+@endif
+
+@if ($warnings->isNotEmpty())
+    <div class="mb-6 border-l-2 border-gold bg-paper px-4 py-3 text-sm text-ink-2">
+        <p class="font-semibold text-ink">Please check</p>
+        <p class="mt-1">The text below may not be backed by your sources. Ask the assistant to change it, or leave it if it is true.</p>
+        <ul class="mt-2 list-disc pl-5">@foreach ($warnings->take(5) as $w)<li>Text {{ $w }}</li>@endforeach</ul>
+    </div>
+@endif
+
 <div class="grid gap-6 lg:grid-cols-12">
-    {{-- ===== Change requests ===== --}}
-    <section class="card flex h-[calc(100vh-13rem)] min-h-[560px] min-w-0 flex-col !p-0 lg:col-span-4">
-        <div class="flex items-center justify-between border-b border-line px-5 py-4">
-            <div>
-                <p class="font-display text-lg font-semibold">Design assistant</p>
-                <p class="text-xs text-muted">Changes are checked before they are applied</p>
-            </div>
-            <button id="undo" class="btn-secondary !px-3 !py-1.5 text-xs" title="Undo the last change">Undo</button>
-        </div>
+    {{-- ===== Left: tools ===== --}}
+    <div class="min-w-0 space-y-6 lg:col-span-5">
 
-        <div id="thread" class="flex-1 space-y-5 overflow-y-auto px-5 py-5">
-            <div class="max-w-[90%] border-l-2 border-gold bg-ivory px-4 py-3 text-sm text-ink-2">
-                Tell me what to change: colours, layout, wording, which sections to show.
-                <span class="mt-2 block text-xs text-muted">I never invent facts. New prices, phone numbers or opening hours are only added if you type them here.</span>
+        {{-- 1. Describe changes --}}
+        <section class="card flex h-[540px] flex-col !p-0">
+            <div class="flex items-center justify-between border-b border-line px-5 py-4">
+                <div>
+                    <p class="font-display text-xl font-semibold">Design assistant</p>
+                    <p class="text-xs text-muted">Describe a change. It is checked before it is applied.</p>
+                </div>
+                <button id="undo" class="btn-secondary !px-3 !py-1.5 text-xs" title="Undo the last change">Undo</button>
             </div>
-            @foreach ($history as $h)
-                @include('builder._studio_message', ['h' => $h])
-            @endforeach
-        </div>
 
-        <div class="border-t border-line p-5">
-            <div class="mb-4 flex flex-wrap gap-1.5">
-                @foreach ($suggestions as $s)<button type="button" class="chip" data-suggest="{{ $s }}">{{ $s }}</button>@endforeach
-            </div>
-            <form id="ask" class="relative">
-                <textarea id="instruction" rows="3" maxlength="600" class="field resize-none pr-14" placeholder="For example: use a darker palette, and add that we are open 9am to 9pm every day"></textarea>
-                <button id="send" class="btn-primary absolute bottom-2.5 right-2.5 !h-9 !w-9 !p-0" title="Apply (Ctrl+Enter)" aria-label="Apply change">
-                    <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg>
-                </button>
-            </form>
-            <p class="mt-2 text-xs text-muted">Ctrl + Enter to apply</p>
-        </div>
-    </section>
-
-    {{-- ===== Live preview ===== --}}
-    <section class="min-w-0 lg:col-span-8">
-        <div class="mb-3 flex items-center justify-between">
-            <div class="inline-flex overflow-hidden rounded-md border border-line bg-paper" role="tablist">
-                @foreach (['desktop' => 'Desktop', 'tablet' => 'Tablet', 'mobile' => 'Mobile'] as $k => $label)
-                    <button type="button" data-device="{{ $k }}" class="device border-r border-line px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-ink-2 transition last:border-r-0 hover:text-ink {{ $k === 'desktop' ? 'bg-ink text-paper hover:text-paper' : '' }}">{{ $label }}</button>
+            <div id="thread" class="flex-1 space-y-5 overflow-y-auto px-5 py-5">
+                <div class="max-w-[90%] border-l-2 border-gold bg-ivory px-4 py-3 text-sm text-ink-2">
+                    Tell me what to change: colours, layout, wording, which sections to show.
+                    <span class="mt-2 block text-xs text-muted">I never invent facts. New prices, phone numbers or opening hours are only added if you type them here.</span>
+                </div>
+                @foreach ($history as $h)
+                    @include('builder._studio_message', ['h' => $h])
                 @endforeach
             </div>
-            <span id="updated" class="badge bg-[#E7EFE7] text-[#2F4A32] opacity-0 transition-opacity duration-500">Preview updated</span>
-        </div>
 
-        <div id="frame-wrap" class="mx-auto overflow-hidden rounded-lg border border-line bg-paper shadow-[0_30px_60px_-40px_rgba(20,20,20,.45)] transition-all duration-500" style="width:100%">
-            <div class="flex items-center gap-3 border-b border-line bg-ivory px-4 py-2.5">
-                <span class="flex gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-line"></span><span class="h-2.5 w-2.5 rounded-full bg-line"></span><span class="h-2.5 w-2.5 rounded-full bg-line"></span></span>
-                <span class="flex-1 truncate rounded-sm border border-line bg-paper px-3 py-1 text-xs text-muted">{{ $site->publicUrl() }}</span>
+            <div class="border-t border-line p-5">
+                <div class="mb-3 flex flex-wrap gap-1.5">
+                    @foreach ($suggestions as $s)<button type="button" class="chip" data-suggest="{{ $s }}">{{ $s }}</button>@endforeach
+                </div>
+                <form id="ask" class="relative">
+                    <textarea id="instruction" rows="2" maxlength="600" class="field resize-none pr-14" placeholder="For example: use a darker palette, and add that we are open 9am to 9pm every day"></textarea>
+                    <button id="send" class="btn-primary absolute bottom-2 right-2 !h-9 !w-9 !p-0" title="Apply (Ctrl+Enter)" aria-label="Apply change">
+                        <svg class="icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                    </button>
+                </form>
             </div>
-            <div class="relative">
-                <iframe id="preview" src="{{ route('builder.preview', $site) }}" class="h-[calc(100vh-17rem)] min-h-[500px] w-full transition-opacity duration-300" title="Website preview"></iframe>
-                <div id="frame-busy" class="absolute inset-0 hidden place-items-center bg-paper/70 backdrop-blur-[2px]">
-                    <div class="w-64 rounded-md border border-line bg-paper px-5 py-4 text-center">
-                        <p class="text-sm font-semibold">Applying your change</p>
-                        <div class="mt-3 h-px overflow-hidden bg-line"><div class="h-px w-1/3 animate-[loading_1.6s_ease-in-out_infinite] bg-ink"></div></div>
+        </section>
+
+        {{-- 2. Regenerate with AI --}}
+        <form method="POST" action="{{ route('builder.regenerateAll', $site) }}" class="card" data-busy="Rewriting with AI"
+              onsubmit="return this.section.value !== 'all' || confirm('Rewrite all the text on your website? A backup is saved, and Undo is not affected.')">
+            @csrf
+            <p class="font-display text-xl font-semibold">Regenerate with AI</p>
+            <p class="mt-1 text-xs text-muted">Get a fresh version of one section, or the whole site. Only verified facts are used.</p>
+            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                <div>
+                    <label class="label" for="section">Section</label>
+                    <select class="field" id="section" name="section">
+                        @foreach ($sections as $k => $label)<option value="{{ $k }}" @selected($k === 'about')>{{ $label }}</option>@endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="label" for="regen-instruction">Style <span class="normal-case tracking-normal text-muted">(optional)</span></label>
+                    <input class="field" id="regen-instruction" name="instruction" maxlength="300" placeholder="Shorter, warmer, more formal…">
+                </div>
+            </div>
+            <button class="btn-secondary mt-4 w-full">Regenerate</button>
+        </form>
+
+        {{-- 3. Photos --}}
+        <form method="POST" action="{{ route('builder.photos', $site) }}" enctype="multipart/form-data" class="card" data-busy="Uploading photos">
+            @csrf
+            <p class="font-display text-xl font-semibold">Photos</p>
+            <p class="mt-1 text-xs text-muted">{{ $images->count() }} {{ \Illuminate\Support\Str::plural('photo', $images->count()) }}. The first one shown becomes the banner. To hide photos, ask the assistant to “hide the gallery”.</p>
+            @if ($images->isNotEmpty())
+                <div class="mt-4 grid grid-cols-5 gap-2">
+                    @foreach ($images->take(10) as $img)
+                        <img src="{{ route('media', $img) }}?t={{ $site->edit_token }}" alt="" class="aspect-square w-full rounded-sm object-cover">
+                    @endforeach
+                </div>
+            @endif
+            <div class="mt-4 flex gap-2">
+                <input type="file" name="photos[]" multiple required accept=".jpg,.jpeg,.png,.webp" class="field file:mr-3 file:rounded-sm file:border-0 file:bg-ivory file:px-3 file:py-1 file:text-ink">
+                <button class="btn-secondary shrink-0">Add</button>
+            </div>
+        </form>
+
+        {{-- 4. Facts and where they came from --}}
+        <details class="card group" open>
+            <summary class="flex cursor-pointer list-none items-center justify-between">
+                <span><span class="eyebrow">Provenance</span><span class="mt-1 block font-display text-xl font-semibold">Facts we used</span></span>
+                <span class="text-xs text-muted group-open:hidden">Show</span><span class="hidden text-xs text-muted group-open:inline">Hide</span>
+            </summary>
+            <p class="mt-2 text-xs text-muted">Only these facts were given to the AI. Anything missing is shown as “not provided”, never made up. Hover a label to see the exact source.</p>
+            <dl class="mt-4 divide-y divide-line text-sm">
+                @foreach (['phone' => 'Phone', 'email' => 'Email', 'address' => 'Address', 'hours' => 'Hours', 'year_founded' => 'Founded', 'owner_name' => 'Owner'] as $k => $label)
+                    <div class="grid grid-cols-3 gap-2 py-2.5">
+                        <dt class="text-muted">{{ $label }}</dt>
+                        <dd class="col-span-2 space-y-1">
+                            @forelse ($provenance[$k] ?? [] as $entry)
+                                <div><span class="break-words">{{ $entry['value'] }}</span> {!! $badge($entry) !!}</div>
+                            @empty
+                                <span class="italic text-muted">not provided</span>
+                            @endforelse
+                        </dd>
+                    </div>
+                @endforeach
+            </dl>
+            @foreach (['services' => 'Products and services', 'highlights' => 'Highlights'] as $k => $label)
+                @if (!empty($provenance[$k]))
+                    <details class="mt-3 text-sm">
+                        <summary class="cursor-pointer font-medium">{{ $label }} ({{ count($provenance[$k]) }})</summary>
+                        <ul class="mt-2 space-y-1.5">@foreach ($provenance[$k] as $entry)<li>{{ $entry['value'] }} {!! $badge($entry) !!}</li>@endforeach</ul>
+                    </details>
+                @endif
+            @endforeach
+            @if (!empty($site->raw_facts['dropped']))
+                <details class="mt-3 text-xs text-muted">
+                    <summary class="cursor-pointer">{{ count($site->raw_facts['dropped']) }} AI suggestions rejected because no source contained them</summary>
+                    <ul class="mt-1 list-disc pl-4">@foreach (array_slice($site->raw_facts['dropped'], 0, 15) as $d)<li>{{ $d['field'] }}: “{{ \Illuminate\Support\Str::limit($d['value'], 80) }}”</li>@endforeach</ul>
+                </details>
+            @endif
+        </details>
+
+        {{-- 5. Sources --}}
+        @include('builder._sources')
+    </div>
+
+    {{-- ===== Right: live preview ===== --}}
+    <section class="min-w-0 lg:col-span-7">
+        <div class="lg:sticky lg:top-24">
+            <div class="mb-3 flex items-center justify-between">
+                <div class="inline-flex overflow-hidden rounded-md border border-line bg-paper" role="tablist">
+                    @foreach (['desktop' => 'Desktop', 'tablet' => 'Tablet', 'mobile' => 'Mobile'] as $k => $label)
+                        <button type="button" data-device="{{ $k }}" class="device border-r border-line px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-ink-2 transition last:border-r-0 hover:text-ink {{ $k === 'desktop' ? 'bg-ink text-paper hover:text-paper' : '' }}">{{ $label }}</button>
+                    @endforeach
+                </div>
+                <span id="updated" class="badge bg-[#E7EFE7] text-[#2F4A32] opacity-0 transition-opacity duration-500">Preview updated</span>
+            </div>
+            <div id="frame-wrap" class="mx-auto overflow-hidden rounded-lg border border-line bg-paper shadow-[0_30px_60px_-40px_rgba(20,20,20,.45)] transition-all duration-500" style="width:100%">
+                <div class="flex items-center gap-3 border-b border-line bg-ivory px-4 py-2.5">
+                    <span class="flex gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-line"></span><span class="h-2.5 w-2.5 rounded-full bg-line"></span><span class="h-2.5 w-2.5 rounded-full bg-line"></span></span>
+                    <span class="flex-1 truncate rounded-sm border border-line bg-paper px-3 py-1 text-xs text-muted">{{ $site->publicUrl() }}</span>
+                </div>
+                <div class="relative">
+                    <iframe id="preview" src="{{ route('builder.preview', $site) }}" class="h-[calc(100vh-12rem)] min-h-[520px] w-full transition-opacity duration-300" title="Website preview"></iframe>
+                    <div id="frame-busy" class="absolute inset-0 hidden place-items-center bg-paper/70 backdrop-blur-[2px]">
+                        <div class="w-64 rounded-md border border-line bg-paper px-5 py-4 text-center">
+                            <p class="text-sm font-semibold">Applying your change</p>
+                            <div class="mt-3 h-px overflow-hidden bg-line"><div class="h-px w-1/3 animate-[loading_1.6s_ease-in-out_infinite] bg-ink"></div></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -115,15 +234,9 @@
     scrollDown();
 
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const addUser = text => { const n = document.getElementById('tpl-user').content.cloneNode(true); n.querySelector('[data-text]').textContent = text; thread.appendChild(n); scrollDown(); };
+    const addAi = html => { const n = document.getElementById('tpl-ai').content.cloneNode(true); const b = n.querySelector('[data-body]'); b.innerHTML = html; thread.appendChild(n); scrollDown(); return b; };
 
-    function addUser(text) {
-        const n = document.getElementById('tpl-user').content.cloneNode(true);
-        n.querySelector('[data-text]').textContent = text; thread.appendChild(n); scrollDown();
-    }
-    function addAi(html) {
-        const n = document.getElementById('tpl-ai').content.cloneNode(true);
-        const body = n.querySelector('[data-body]'); body.innerHTML = html; thread.appendChild(n); scrollDown(); return body;
-    }
     function reloadPreview() {
         frame.style.opacity = .35;
         frame.addEventListener('load', () => {
@@ -173,7 +286,6 @@
         if (d.ok) reloadPreview();
     });
 
-    // Device frames.
     const widths = { desktop: '100%', tablet: '820px', mobile: '390px' };
     document.querySelectorAll('.device').forEach(b => b.addEventListener('click', () => {
         document.querySelectorAll('.device').forEach(x => x.classList.remove('bg-ink', 'text-paper', 'hover:text-paper'));

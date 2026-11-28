@@ -8,8 +8,6 @@ use App\Services\Ai\AiUnavailableException;
 use App\Services\Build\BuildPipeline;
 use App\Services\Build\ChangeRequestService;
 use App\Services\Build\FallbackBuilder;
-use App\Services\Build\FactGuard;
-use App\Services\Build\Prompts;
 use App\Services\Build\SiteGenerator;
 use App\Services\Build\WebSearcher;
 use App\Services\Ingest\SourceIngestor;
@@ -66,13 +64,12 @@ class SiteController extends Controller
         return match ($site->status) {
             'needs_input' => view('builder.questions', ['site' => $site, 'questions' => $site->openQuestions()->get()]),
             'ai_failed', 'draft' => view('builder.failed', compact('site')),
-            default => view('builder.editor', [
+            // Once a site exists, the Studio is the single place to work on it.
+            default => view('builder.studio', [
                 'site' => $site,
-                'palettes' => Prompts::PALETTES,
-                'fonts' => Prompts::FONTS,
-                'templates' => SitePresenter::TEMPLATES,
+                'history' => $site->changeRequests()->limit(30)->get()->reverse()->values(),
                 'provenance' => FactProvenance::for($site),
-                'regeneratable' => SiteGenerator::REGENERATABLE,
+                'images' => $site->sources->filter->isImage()->values(),
             ]),
         };
     }
@@ -133,78 +130,28 @@ class SiteController extends Controller
         return redirect()->route('builder.show', $site)->with('status', 'Built a basic site without AI. You can regenerate with AI later.');
     }
 
-    public function update(Request $request, Site $site, FactGuard $guard)
+    /** Add photos to the site gallery (uploaded from the Studio). */
+    public function addPhotos(Request $request, Site $site)
     {
         $request->validate([
-            'new_images' => 'nullable|array|max:10',
-            'new_images.*' => 'image|mimes:jpg,jpeg,png,webp|max:10240',
-        ]);
-        $newImageIds = [];
-        foreach ($request->file('new_images', []) as $file) {
-            $newImageIds[] = $site->sources()->create([
+            'photos' => 'required|array|max:10',
+            'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:10240',
+        ], ['photos.required' => 'Choose at least one photo.']);
+
+        $site->snapshot('Before adding photos');
+        $content = $site->content ?? [];
+        foreach ($request->file('photos') as $file) {
+            $content['gallery']['images'][] = $site->sources()->create([
                 'type' => 'file', 'label' => $file->getClientOriginalName(), 'status' => 'ok',
                 'path' => $file->store("sites/{$site->id}", 'local'), 'mime' => $file->getMimeType(), 'size' => $file->getSize(),
-                'meta' => ['image' => true, 'added_in_editor' => true],
+                'meta' => ['image' => true, 'added_in_studio' => true],
             ])->id;
         }
+        $content['gallery']['heading'] ??= 'Gallery';
+        $content['hidden'] = array_values(array_diff($content['hidden'] ?? [], ['gallery']));
+        $site->update(['content' => $content]);
 
-        $in = $request->input('content', []);
-        $old = $site->content ?? [];
-        $s = fn ($v, $max = 400) => mb_substr(trim(strip_tags((string) $v)), 0, $max);
-        $lines = fn ($v, $max = 200) => collect(preg_split('/\r?\n/', (string) $v))->map(fn ($l) => $s($l, $max))->filter()->values()->all();
-
-        $content = $old;
-        $content['theme'] = [
-            'template' => array_key_exists($in['theme']['template'] ?? '', SitePresenter::TEMPLATES) ? $in['theme']['template'] : ($old['theme']['template'] ?? 'classic'),
-            'palette' => in_array($in['theme']['palette'] ?? '', Prompts::PALETTES, true) ? $in['theme']['palette'] : ($old['theme']['palette'] ?? 'ocean'),
-            'font' => in_array($in['theme']['font'] ?? '', Prompts::FONTS, true) ? $in['theme']['font'] : ($old['theme']['font'] ?? 'modern'),
-        ];
-        $content['hidden'] = array_values(array_intersect(array_keys($in['hidden'] ?? []), SiteGenerator::SECTIONS));
-        $content['hero'] = ['headline' => $s($in['hero']['headline'] ?? '', 80), 'subheadline' => $s($in['hero']['subheadline'] ?? '', 200), 'cta_text' => $s($in['hero']['cta_text'] ?? '', 30)];
-        $content['about'] = ['heading' => $s($in['about']['heading'] ?? '', 80), 'body' => $s($in['about']['body'] ?? '', 1500)];
-        $content['services'] = [
-            'heading' => $s($in['services']['heading'] ?? '', 80),
-            'intro' => $s($in['services']['intro'] ?? '', 300),
-            'items' => collect($in['services']['items'] ?? [])
-                ->reject(fn ($i) => ! empty($i['remove']) || trim((string) ($i['name'] ?? '')) === '')
-                ->map(fn ($i) => ['name' => $s($i['name'], 100), 'description' => $s($i['description'] ?? '', 300), 'price' => $s($i['price'] ?? '', 40) ?: null])
-                ->values()->all(),
-        ];
-        $content['highlights'] = ['heading' => $s($in['highlights']['heading'] ?? '', 80), 'items' => $lines($in['highlights']['items'] ?? '', 150)];
-        $content['contact'] = [
-            'heading' => $s($in['contact']['heading'] ?? '', 80),
-            'blurb' => $s($in['contact']['blurb'] ?? '', 300),
-            'phones' => $lines($in['contact']['phones'] ?? '', 30),
-            'emails' => collect($lines($in['contact']['emails'] ?? '', 120))->filter(fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL))->values()->all(),
-            'address' => $s($in['contact']['address'] ?? '', 300) ?: null,
-            'hours' => $s($in['contact']['hours'] ?? '', 400) ?: null,
-            'show_map' => ! empty($in['contact']['show_map']),
-            'show_missing' => ! empty($in['contact']['show_missing']),
-        ];
-        $validImages = $site->images()->pluck('id')->all();
-        $chosen = array_values(array_intersect(array_map('intval', $in['gallery']['images'] ?? []), $validImages));
-        $hero = $in['gallery']['hero'] ?? '';
-        $content['gallery'] = [
-            'heading' => $s($in['gallery']['heading'] ?? 'Gallery', 80),
-            'images' => array_values(array_unique([...$chosen, ...$newImageIds])), // new uploads are shown by default
-            'hero' => match (true) {
-                $hero === '0' => 0,
-                in_array((int) $hero, $validImages, true) => (int) $hero,
-                default => null,
-            },
-        ];
-        $content['seo'] = ['title' => $s($in['seo']['title'] ?? '', 70), 'description' => $s($in['seo']['description'] ?? '', 170)];
-
-        // The owner is the source of truth: warnings disappear for sections they edited or ticked as checked.
-        $acked = array_keys($in['ack'] ?? []);
-        $fresh = $guard->check($content, $site->facts ?? []);
-        $warnings = collect($fresh)->reject(fn ($w, $section) => in_array($section, $acked, true)
-            || json_encode($content[$section] ?? null) !== json_encode($old[$section] ?? null))->all();
-
-        $site->snapshot('Before manual edit');
-        $site->update(['content' => $content, 'warnings' => $warnings ?: null]);
-
-        return redirect()->route('builder.show', $site)->with('status', 'Saved.');
+        return redirect()->route('builder.show', $site)->with('status', 'Photos added to your gallery.');
     }
 
     public function regenerate(Request $request, Site $site, string $section, SiteGenerator $generator)
@@ -212,16 +159,22 @@ class SiteController extends Controller
         try {
             $generator->regenerateSection($site, $section, $request->input('instruction'));
 
-            return redirect()->to(route('builder.show', $site).'#section-'.$section)->with('status', ucfirst($section).' regenerated.');
+            return redirect()->route('builder.show', $site)->with('status', ucfirst($section).' regenerated.');
         } catch (AiUnavailableException $e) {
-            return redirect()->to(route('builder.show', $site).'#section-'.$section)->with('error', $e->getMessage().' Your current text was kept.');
+            return redirect()->route('builder.show', $site)->with('error', $e->getMessage().' Your current text was kept.');
         } catch (InvalidArgumentException $e) {
             abort(404);
         }
     }
 
-    public function regenerateAll(Site $site, SiteGenerator $generator)
+    public function regenerateAll(Request $request, Site $site, SiteGenerator $generator)
     {
+        // The Studio sends the chosen section; "all" rewrites the whole site.
+        $section = (string) $request->input('section', 'all');
+        if (in_array($section, SiteGenerator::REGENERATABLE, true)) {
+            return $this->regenerate($request, $site, $section, $generator);
+        }
+
         try {
             $site->snapshot('Before full regenerate');
             $generator->generate($site);
@@ -264,17 +217,10 @@ class SiteController extends Controller
         return view('site.show', SitePresenter::data($site, preview: false));
     }
 
-    /** Live Studio: preview the site and describe changes in plain words. */
+    /** Old /studio links still work: the Studio is now the main page. */
     public function studio(Site $site)
     {
-        if (! $site->content) {
-            return redirect()->route('builder.show', $site);
-        }
-
-        return view('builder.studio', [
-            'site' => $site,
-            'history' => $site->changeRequests()->limit(30)->get()->reverse()->values(),
-        ]);
+        return redirect()->route('builder.show', $site);
     }
 
     public function studioApply(Request $request, Site $site, ChangeRequestService $changes)

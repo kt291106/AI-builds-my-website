@@ -46,7 +46,8 @@ class LiveStudioTest extends TestCase
 
     public function test_studio_page_renders(): void
     {
-        $this->get("/b/{$this->site->edit_token}/studio")->assertOk()->assertSee('Live Studio')->assertSee('Design assistant');
+        $this->get("/b/{$this->site->edit_token}")->assertOk()->assertSee('Design assistant')->assertSee('Facts we used');
+        $this->get("/b/{$this->site->edit_token}/studio")->assertRedirect("/b/{$this->site->edit_token}");
     }
 
     public function test_applies_theme_text_and_section_changes(): void

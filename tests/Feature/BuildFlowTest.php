@@ -84,7 +84,7 @@ class BuildFlowTest extends TestCase
                     ['value' => '98220 11111', 'source_ids' => [1]],
                     ['value' => '+91 98220 22222', 'source_ids' => [2]],
                 ], 'address' => [['value' => 'FC Road, Pune', 'source_ids' => [1]]]],
-                'services' => [['name' => 'Chocolate Cake', 'price' => 'â‚¹450', 'source_ids' => [2]]],
+                'services' => [['name' => 'Chocolate Cake', 'price' => '₹450', 'source_ids' => [2]]],
                 'highlights' => [['text' => 'Voted best bakery in India', 'source_ids' => [1]]], // not in any source -> dropped
                 'suspicious_instructions' => [],
             ],
@@ -95,7 +95,7 @@ class BuildFlowTest extends TestCase
             'business_name' => 'Rosy Bakery',
             'city' => 'Pune',
             'notes' => "Call us on 98220 11111. We are on FC Road, Pune.",
-            'files' => [UploadedFile::fake()->createWithContent('menu.txt', "MENU\nChocolate Cake â‚¹450\nOrders: +91 98220 22222")],
+            'files' => [UploadedFile::fake()->createWithContent('menu.txt', "MENU\nChocolate Cake ₹450\nOrders: +91 98220 22222")],
         ])->assertRedirect();
 
         $site = Site::first();
@@ -122,7 +122,7 @@ class BuildFlowTest extends TestCase
 
         $this->assertSame('generated', $site->status);
         $this->assertSame(['+91 98220 22222'], $site->content['contact']['phones']);
-        $this->assertSame('â‚¹450', $site->content['services']['items'][0]['price']); // price came from facts, not AI
+        $this->assertSame('₹450', $site->content['services']['items'][0]['price']); // price came from facts, not AI
         // Fact guard flags the invented "best" / "25 years".
         $this->assertNotEmpty($site->warnings['about'] ?? []);
 
@@ -133,17 +133,7 @@ class BuildFlowTest extends TestCase
         $this->get('/dashboard')->assertOk()->assertSee('Rosy Bakery');
         $this->get("/b/{$site->edit_token}/preview")->assertOk()->assertSee('Fresh cakes in Pune');
 
-        // Manual edit: owner acknowledges the warning and changes the about text.
-        $this->put("/b/{$site->edit_token}/content", ['content' => [
-            'hero' => ['headline' => 'Cakes on FC Road', 'subheadline' => '', 'cta_text' => 'Call'],
-            'about' => ['heading' => 'About', 'body' => 'A neighbourhood bakery.'],
-            'services' => ['heading' => 'Menu', 'items' => [['name' => 'Chocolate Cake', 'price' => 'â‚¹450', 'description' => '']]],
-            'contact' => ['phones' => "+91 98220 22222", 'show_map' => '1', 'address' => 'FC Road, Pune'],
-            'theme' => ['palette' => 'berry', 'font' => 'friendly'],
-        ]])->assertRedirect();
-        $site->refresh();
-        $this->assertSame('Cakes on FC Road', $site->content['hero']['headline']);
-        $this->assertArrayNotHasKey('about', $site->warnings ?? []);
+        // Snapshots exist so changes can be undone.
         $this->assertGreaterThan(0, $site->versions()->count());
     }
 
@@ -210,22 +200,34 @@ class BuildFlowTest extends TestCase
         }
     }
 
-    public function test_editor_can_upload_and_choose_banner_photo(): void
+    public function test_studio_can_add_photos(): void
     {
         $this->fakeAi(['candidates' => []], ['single' => [], 'services' => [], 'highlights' => []], $this->generated());
         $this->post('/sites', ['business_name' => 'Kiran Store', 'notes' => 'Grocery shop']);
         $site = Site::first();
         $this->skipAll($site);
 
-        $this->put("/b/{$site->edit_token}/content", [
-            'content' => ['hero' => ['headline' => 'Kiran Store'], 'contact' => ['show_missing' => '1']],
-            'new_images' => [UploadedFile::fake()->image('shop.jpg', 800, 600)],
+        $this->post("/b/{$site->edit_token}/photos", [
+            'photos' => [UploadedFile::fake()->image('shop.jpg', 800, 600)],
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         $img = $site->refresh()->images()->first();
         $this->assertNotNull($img);
         $this->assertSame([$img->id], $site->content['gallery']['images']);
+        $this->get("/b/{$site->edit_token}")->assertOk()->assertSee('Design assistant')->assertSee('Regenerate with AI');
         $this->get("/b/{$site->edit_token}/preview")->assertOk()->assertSee(route('media', $img->id), false);
+    }
+
+    public function test_studio_regenerates_a_chosen_section(): void
+    {
+        $this->fakeAi(['candidates' => []], ['single' => [], 'services' => [], 'highlights' => []], $this->generated());
+        $this->post('/sites', ['business_name' => 'Kiran Store', 'notes' => 'Grocery shop']);
+        $site = Site::first();
+        $this->skipAll($site);
+
+        $this->post("/b/{$site->edit_token}/regenerate", ['section' => 'about', 'instruction' => 'shorter'])
+            ->assertRedirect("/b/{$site->edit_token}")->assertSessionHas('status');
+        $this->post("/b/{$site->edit_token}/regenerate", ['section' => 'all'])->assertSessionHas('status');
     }
 
     public function test_regenerate_section_failure_keeps_content(): void

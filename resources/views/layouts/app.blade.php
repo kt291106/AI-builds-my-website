@@ -127,7 +127,8 @@
 <script>
     // Busy overlay with rotating step messages.
     const steps = ['Reading your files and links', 'Checking every fact against its source', 'Looking for conflicting details', 'Writing your website copy', 'Final checks'];
-    document.querySelectorAll('form[data-busy]').forEach(f => f.addEventListener('submit', () => {
+    document.querySelectorAll('form[data-busy]').forEach(f => f.addEventListener('submit', e => {
+        if (e.defaultPrevented) return; // e.g. the user pressed Cancel on a confirm()
         document.getElementById('busy-title').textContent = f.dataset.busy || 'Working';
         const b = document.getElementById('busy'); b.classList.remove('hidden'); b.classList.add('grid');
         let i = 0; const el = document.getElementById('busy-step'); el.textContent = steps[0];

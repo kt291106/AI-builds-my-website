@@ -7,23 +7,23 @@ A Laravel app that turns whatever a business owner has (name and city, social li
 - **Inputs:** business name, city, website and social links, a Google Business link, up to 10 files (PDF, DOCX, XLSX, CSV, TXT, JPG, PNG, WebP), and free-text notes.
 - **Reading:** text is pulled from PDF/DOCX/XLSX/CSV. For web pages it reads the title, meta tags, schema.org JSON-LD, `tel:`/`mailto:` links and the visible text. Photos go to Gemini's vision model, which can read menus and signboards.
 - **Web search:** uses Gemini with Google Search grounding. Each business it finds is stored as its own source, along with the web pages it used.
-- **Verified facts:** the AI suggests facts and cites a source for each. PHP code then checks that every value really appears in the source it cites. Values it can't find are rejected and listed in the editor.
+- **Verified facts:** the AI suggests facts and cites a source for each. PHP code then checks that every value really appears in the source it cites. Values it can't find are rejected and listed in the Studio.
 - **Asks instead of guessing:**
   - when several businesses share the name, the owner picks which one is theirs
   - when sources disagree (two phone numbers, two prices), the owner picks one or types the right value
   - contact details found only on the web need the owner's confirmation
   - essentials that are missing (phone, address, services) are asked for, and can be skipped
-- **Fact guard:** generated text is scanned for numbers and claims ("best", "award", "25 years"…) that don't appear in the facts. Any it finds show as warnings in the editor.
+- **Fact guard:** generated text is scanned for numbers and claims ("best", "award", "25 years"…) that don't appear in the facts. Any it finds show under "Please check" in the Studio.
 - **Missing facts are stated, not invented:** the site says "Business hours not provided." (and the same for phone and address) instead of guessing. The owner can turn this off.
-- **Where each fact came from:** in the editor, every fact carries a badge — *Your input*, *Document*, *Photo*, *Your link*, *Web research* or *You confirmed* — with the source file or page on hover.
+- **Where each fact came from:** in the Studio, every fact carries a badge — *Your input*, *Document*, *Photo*, *Your link*, *Web research* or *You confirmed* — with the source file or page on hover.
 - **3 templates, picked by business type:**
   - **Menu** for bakeries, restaurants and cafés, with a menu-style price list
   - **Bold** for shops, salons and fitness, with big photos
   - **Classic** for services and offices
 
   The owner can switch template, palette and font at any time.
-- **Editor:** every section can be edited, regenerated on its own (with an optional style instruction) or hidden. You can also upload new photos, choose which ones to show and which is the banner, see a live preview, and every change saves a version.
-- **Live Studio:** the live preview sits beside a chat box where you describe changes in plain words ("switch to the Bold template in gold", "shorter headline", "we're open 9am–9pm daily").
+- **Studio (one page to finish the site):** the live preview sits beside a chat box where you describe changes in plain words ("switch to the Bold template in gold", "shorter headline", "we're open 9am–9pm daily"). The same page lets you regenerate any section (or the whole site) with AI, add photos, see where every fact came from, and publish.
+- **How changes are checked:** the live preview sits beside a chat box where you describe changes in plain words ("switch to the Bold template in gold", "shorter headline", "we're open 9am–9pm daily").
   - The AI turns your request into a short list of edits, and the code applies only the allowed ones.
   - New prices, phone numbers, hours and addresses are accepted **only if you typed them**. Anything else is refused, and the reply tells you why.
   - You can switch the preview between desktop, tablet and mobile, and undo any change with one click.
@@ -83,7 +83,7 @@ The feature tests fake the Gemini API. They cover same-name disambiguation, conf
 ## How it works
 
 ```
- inputs ─▶ SourceIngestor ─▶ WebSearcher ─▶ FactExtractor ─▶ FactResolver ─▶ SiteGenerator ─▶ editor ─▶ publish
+ inputs ─▶ SourceIngestor ─▶ WebSearcher ─▶ FactExtractor ─▶ FactResolver ─▶ SiteGenerator ─▶ Studio ─▶ publish
           (no AI: files,    (Gemini +       (AI proposes,    (conflicts &     (AI writes prose
            links, injection  Google Search;  PHP verifies     questions →      from facts only;
            scan, SSRF guard) same-name Qs)   every value)     final facts)     FactGuard warns)
@@ -102,7 +102,7 @@ The feature tests fake the Gemini API. They cover same-name disambiguation, conf
 | `app/Services/Build/ChangeRequestService.php` | Live Studio: turns plain-language requests into whitelisted edits, blocks invented facts, handles undo |
 | `app/Services/Ai/GeminiClient.php` | Retries, timeouts, JSON repair, `AiUnavailableException` |
 | `app/Support/SitePresenter.php` | Picks the template by category and prepares data for the public site |
-| `app/Support/FactProvenance.php` | Works out where each fact came from, for the editor badges |
+| `app/Support/FactProvenance.php` | Works out where each fact came from, for the Studio labels |
 | `resources/views/site/templates/*` | The three public templates (classic, bold, menu) |
 
 ## Database
@@ -111,4 +111,8 @@ The feature tests fake the Gemini API. They cover same-name disambiguation, conf
 - `sources`: every file, link and search result, with its status (`ok`/`blocked`/`failed`/`excluded`), extracted text and injection flags
 - `clarifications`: questions to the owner and their answers
 - `site_versions`: snapshots of the content before each regenerate or edit
-- `change_requests`: Live Studio requests, with the edits applied, the edits refused (and why), and their status (`applied`/`failed`/`undone`)
+- `change_requests`: Studio requests, with the edits applied, the edits refused (and why), and their status (`applied`/`failed`/`undone`)
+
+## Implementation guide
+
+A complete walkthrough (workflow, tools, setup from scratch, where data is stored, database design, how data is saved, fetched and sent, AI calls, security, design and testing) is in [`docs/AI-Builds-My-Website-Implementation-Guide.pdf`](docs/AI-Builds-My-Website-Implementation-Guide.pdf).

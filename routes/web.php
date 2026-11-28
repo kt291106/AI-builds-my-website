@@ -14,7 +14,7 @@ Route::prefix('b/{site}')->name('builder.')->group(function () {
     Route::post('/retry', [SiteController::class, 'retry'])->name('retry');
     Route::post('/restart', [SiteController::class, 'restart'])->name('restart');
     Route::post('/fallback', [SiteController::class, 'fallback'])->name('fallback');
-    Route::put('/content', [SiteController::class, 'update'])->name('update');
+    Route::post('/photos', [SiteController::class, 'addPhotos'])->name('photos');
     Route::post('/regenerate', [SiteController::class, 'regenerateAll'])->name('regenerateAll')->middleware('throttle:20,1');
     Route::post('/sections/{section}/regenerate', [SiteController::class, 'regenerate'])->name('regenerate')->middleware('throttle:30,1');
     Route::post('/publish', [SiteController::class, 'publish'])->name('publish');
