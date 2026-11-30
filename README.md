@@ -50,7 +50,7 @@ Laravel 13 · PHP 8.3 · MySQL 8 · Blade + Tailwind (CDN, so no Node build) · 
 
 ## Setup
 
-Requirements: PHP 8.2+ with the `pdo_mysql`, `mbstring`, `fileinfo`, `zip`, `curl` and `openssl` extensions, Composer, and MySQL 8 (or MariaDB 10.6+).
+Requirements: PHP 8.3 with the `pdo_mysql`, `mbstring`, `fileinfo`, `zip`, `curl` and `openssl` extensions, Composer, and MySQL 8 (or MariaDB 10.6+).
 
 ```bash
 git clone <this repo> ai-website-builder && cd ai-website-builder
